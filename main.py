@@ -1,3 +1,4 @@
+import sys
 import time
 from core.menu import menu_principal, limpar_tela
 from core.historia import introducao
@@ -108,4 +109,5 @@ def iniciar_jogo():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     iniciar_jogo()
