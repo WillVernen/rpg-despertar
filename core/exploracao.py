@@ -78,8 +78,10 @@ def menu_personagem_livre(heroi, sala_atual):
         elif escolha == "4":
             limpar_tela()
             escrever_texto("Salvando o jogo...")
-            salvar_jogo(heroi, sala_atual)
-            print("\nJogo salvo com sucesso!")
+            if salvar_jogo(heroi, sala_atual):
+                print("\nJogo salvo com sucesso!")
+            else:
+                print("\nNão foi possível gravar o arquivo de save.")
             input("\n(Pressione ENTER para voltar)")
 
         elif escolha == "5":
@@ -359,18 +361,21 @@ def cena_salao_alagado(heroi):
 
 
 def cena_enigma_porta(heroi):
+    primeira_vez = True
     while True:
         limpar_tela()
         print("\n" + "=" * 45)
         print("             O PORTÃO DOS OBSERVADORES         ")
         print("=" * 45)
-        escrever_texto(
+        narrar = escrever_texto if primeira_vez else print
+        primeira_vez = False
+        narrar(
             "No final do salão, um gigantesco portão de bronze barra a saída."
         )
-        escrever_texto(
+        narrar(
             "No centro da porta, há o rosto esculpido de um gigante com a boca aberta."
         )
-        escrever_texto(
+        narrar(
             "A órbita esquerda do gigante abriga um rubi cravado, mas a órbita direita está VAZIA."
         )
         print("=" * 45)
@@ -581,16 +586,21 @@ def cena_trilha_lobos(heroi):
     if "lobo_derrotado" not in heroi.progresso:
         heroi.progresso["lobo_derrotado"] = False
 
+    narrado = None  # estado do lobo cuja descrição já foi digitada
     while True:
         limpar_tela()
         print("\n" + "=" * 45)
         print("          TRILHA PARA O FAROL - A PATRULHA         ")
         print("=" * 45)
 
+        estado = heroi.progresso["lobo_derrotado"]
+        narrar = print if narrado == estado else escrever_texto
+        narrado = estado
+
         # Se o lobo já foi derrotado (ou despistado)
-        if heroi.progresso["lobo_derrotado"]:
-            escrever_texto("O caminho de terra escura está silencioso.")
-            escrever_texto("A silhueta do Farol parece um pouco mais próxima agora.")
+        if estado:
+            narrar("O caminho de terra escura está silencioso.")
+            narrar("A silhueta do Farol parece um pouco mais próxima agora.")
             print("=" * 45)
             print("1. Continuar a jornada em direção ao Farol")
             print("2. Voltar para o Acampamento")
@@ -616,11 +626,11 @@ def cena_trilha_lobos(heroi):
 
         # Se for a primeira vez encontrando o lobo
         else:
-            escrever_texto(
+            narrar(
                 "Você avança sorrateiramente pela trilha. Um rosnado gutural corta o silêncio."
             )
-            escrever_texto("À frente, dois olhos vermelhos brilham na escuridão.")
-            escrever_texto(
+            narrar("À frente, dois olhos vermelhos brilham na escuridão.")
+            narrar(
                 "É um [Lobo Corrompido] patrulhando a área. Ele ainda não notou sua presença."
             )
             print("=" * 45)
@@ -784,3 +794,12 @@ def iniciar_exploracao(heroi, sala_inicial="bifurcacao"):
 
         elif sala_atual == "derrota" or sala_atual == "fim_de_jogo":
             break
+
+        else:
+            print(f"\n[Erro] Sala desconhecida: '{sala_atual}'. Voltando ao menu.")
+            input("\n(Pressione ENTER para continuar)")
+            return "erro"
+
+    if not heroi.esta_vivo():
+        return "derrota"
+    return sala_atual

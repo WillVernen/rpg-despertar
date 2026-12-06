@@ -21,7 +21,7 @@
 - [x] **1.1 [S]** Bugs B1, B2, B3, B4, B8, B9, B12 (ver relatório §3).
   - Ler: `core/exploracao.py` (linhas 361-470, 744-779), `core/combate.py`, `core/entidades.py`
   - Pronto: os 3 bugs confirmados não se reproduzem; vitória tem mensagem por inimigo (`Inimigo.msg_derrota`); dano sempre passa por método.
-- [ ] **1.2 [S]** Bugs B5, B6, B7, B10 + **velocidade de texto configurável** (`VELOCIDADE_TEXTO` global; 0 = instantâneo) + opção de pular a introdução.
+- [x] **1.2 [S]** Bugs B5, B6, B7, B10 + **velocidade de texto configurável** (`VELOCIDADE_TEXTO` global; 0 = instantâneo) + opção de pular a introdução.
   - Ler: `core/utils.py`, `core/save.py`, `main.py`, `core/exploracao.py` (só as cenas com `escrever_texto` dentro de `while`)
   - Pronto: descrição de cena não é redigitada no loop; Game Over em qualquer morte; save corrompido mostra aviso e não fecha o jogo.
 
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** 1.1 concluída (próxima: 1.2) · 5.1 concluída · Última atualização: 06/12/2026
+**Estado atual:** 1.2 concluída (próxima: 2.1) · 5.1 concluída · Última atualização: 06/12/2026

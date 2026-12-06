@@ -2,7 +2,20 @@ from core.utils import escrever_texto
 import time
 
 
-def introducao():
+def pedir_nome(pergunta):
+    nome = ""
+    while not nome:
+        nome = input(pergunta).strip()
+    return nome
+
+
+def introducao(pular=False):
+    if pular:
+        nome_jogador = pedir_nome("Qual é o seu nome? \n> ")
+        escrever_texto("\nDas sombras, uma figura decrépita avança para atacar!")
+        input("\n(Pressione ENTER para entrar em combate...)")
+        return nome_jogador
+
     escrever_texto(
         "Sua cabeça lateja. O frio do chão de pedra é a primeira coisa que você sente."
     )
@@ -25,7 +38,7 @@ def introducao():
     time.sleep(1)
 
     # O input para capturar o nome do jogador de forma imersiva
-    nome_jogador = input("No topo do bilhete está escrito o seu nome. Qual é? \n> ")
+    nome_jogador = pedir_nome("No topo do bilhete está escrito o seu nome. Qual é? \n> ")
 
     print("-" * 50)
     # Podemos diminuir a velocidade para dar mais impacto dramático à carta

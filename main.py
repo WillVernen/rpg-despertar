@@ -6,7 +6,21 @@ from core.entidades import Jogador, Inimigo
 from core.combate import iniciar_combate
 from core.utils import escrever_texto
 from core.exploracao import iniciar_exploracao
-from core.save import carregar_jogo
+from core.save import carregar_jogo, SaveCorrompidoError
+
+
+def tela_game_over():
+    print("\n====================")
+    print("     GAME OVER      ")
+    print("====================")
+    input("\nPressione ENTER para voltar ao Menu Principal.")
+
+
+def explorar(heroi, sala_inicial="bifurcacao"):
+    """Roda a exploração e mostra o Game Over se o herói morrer."""
+    resultado = iniciar_exploracao(heroi, sala_inicial=sala_inicial)
+    if resultado == "derrota":
+        tela_game_over()
 
 
 def iniciar_jogo():
@@ -18,7 +32,9 @@ def iniciar_jogo():
         if estado_atual == "novo_jogo":
             limpar_tela()
             print("Iniciando uma nova jornada...")
-            nome_personagem = introducao()
+            pular = input("\nPular a introdução? (s/N): ").strip().lower() == "s"
+            limpar_tela()
+            nome_personagem = introducao(pular=pular)
             heroi = Jogador(nome=nome_personagem)
             heroi.equipar_arma("Viga de Madeira", 10)
 
@@ -76,19 +92,21 @@ def iniciar_jogo():
 
                 input("\n(Pressione ENTER para continuar a exploração...)")
 
-                # --- CHAMA O NOVO MOTOR DE EXPLORAÇÃO ---
-                iniciar_exploracao(heroi)
+                explorar(heroi)
 
             elif resultado == "derrota":
-                print("\n====================")
-                print("     GAME OVER      ")
-                print("====================")
-                input("\nPressione ENTER para voltar ao Menu Principal.")
+                tela_game_over()
 
         elif estado_atual == "carregar_jogo":
             limpar_tela()
             print("Procurando arquivos de save...")
-            heroi_salvo, sala_salva = carregar_jogo()
+            try:
+                heroi_salvo, sala_salva = carregar_jogo()
+            except SaveCorrompidoError:
+                print("\nO arquivo de save está corrompido e não pôde ser carregado.")
+                print("Comece um novo jogo e salve novamente para substituí-lo.")
+                input("\n(Pressione ENTER para voltar ao menu)")
+                continue
 
             if heroi_salvo:
                 print(f"\nSave encontrado! Bem-vindo de volta, {heroi_salvo.nome}.")
@@ -97,8 +115,7 @@ def iniciar_jogo():
                 )
                 input("\n(Pressione ENTER para continuar sua jornada...)")
 
-                # Inicia a exploração passando o herói carregado e a sala em que ele parou
-                iniciar_exploracao(heroi_salvo, sala_inicial=sala_salva)
+                explorar(heroi_salvo, sala_inicial=sala_salva)
             else:
                 print("\nNenhum jogo salvo foi encontrado.")
                 input("\n(Pressione ENTER para voltar ao menu)")
