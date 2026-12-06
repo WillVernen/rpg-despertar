@@ -13,12 +13,16 @@ class Personagem:
     def calcular_defesa(self):
         return self.defesa_base
 
-    def receber_dano(self, dano):
-        dano_real = max(0, dano - self.calcular_defesa())
+    def receber_dano(self, dano, ignorar_defesa=False):
+        defesa = 0 if ignorar_defesa else self.calcular_defesa()
+        dano_real = min(max(0, dano - defesa), self.vida)
         self.vida -= dano_real
-        if self.vida < 0:
-            self.vida = 0
         return dano_real
+
+    def curar(self, quantidade):
+        vida_anterior = self.vida
+        self.vida = min(self.vida + quantidade, self.vida_maxima)
+        return self.vida - vida_anterior
 
 
 class Jogador(Personagem):
@@ -114,14 +118,18 @@ class Jogador(Personagem):
             print(f"{i + 1}. {item['nome']} ({efeito})")
         return True
 
+    def pode_usar_item(self, indice):
+        return (
+            0 <= indice < len(self.inventario)
+            and self.inventario[indice]["tipo"] == "cura"
+        )
+
     def usar_item(self, indice):
         if 0 <= indice < len(self.inventario):
             item = self.inventario[indice]
 
             if item["tipo"] == "cura":
-                vida_anterior = self.vida
-                self.vida = min(self.vida + item["valor"], self.vida_maxima)
-                vida_recuperada = self.vida - vida_anterior
+                vida_recuperada = self.curar(item["valor"])
                 self.inventario.pop(indice)
                 return f"Você bebe a {item['nome']} e recupera {vida_recuperada} de HP!"
 
@@ -203,10 +211,24 @@ class Jogador(Personagem):
 
 
 class Inimigo(Personagem):
-    # NOVO: Adicionamos o xp_recompensa no construtor
     def __init__(
-        self, nome, level, vida_maxima, ataque_base, defesa_base, xp_recompensa=0
+        self,
+        nome,
+        level,
+        vida_maxima,
+        ataque_base,
+        defesa_base,
+        xp_recompensa=0,
+        msg_derrota="A criatura tomba e não se levanta mais.",
+        nome_conhecido=False,
     ):
         super().__init__(nome, level, vida_maxima, ataque_base, defesa_base)
         self.analisado = False
         self.xp_recompensa = xp_recompensa
+        self.msg_derrota = msg_derrota
+        self.nome_conhecido = nome_conhecido
+
+    def nome_exibido(self):
+        if self.analisado or self.nome_conhecido:
+            return self.nome
+        return "Figura Sombria"

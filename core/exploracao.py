@@ -268,8 +268,7 @@ def cena_escadaria(heroi):
         escrever_texto(
             "Você salta no escuro! Seu pé escorrega ao aterrissar e você torce o tornozelo."
         )
-        dano = 5
-        heroi.vida -= dano
+        dano = heroi.receber_dano(5, ignorar_defesa=True)
         print(
             f"\nVocê sofreu {dano} de dano pela queda. HP atual: {heroi.vida}/{heroi.vida_maxima}"
         )
@@ -320,6 +319,7 @@ def cena_salao_alagado(heroi):
             ataque_base=12,
             defesa_base=2,
             xp_recompensa=70,
+            msg_derrota="A massa de ossos e lodo estremece e se desmancha em uma poça escura e fétida.",
         )
         resultado = iniciar_combate(
             heroi, guardiao, batalha_tutorial=True
@@ -406,10 +406,15 @@ def cena_enigma_porta(heroi):
                 )
                 if escolha_item.isdigit() and int(escolha_item) > 0:
                     indice = int(escolha_item) - 1
-                    item = heroi.inventario[indice]
+                    item = (
+                        heroi.inventario[indice]
+                        if indice < len(heroi.inventario)
+                        else None
+                    )
 
-                    # Verifica se o jogador usou o item correto
-                    if item["nome"] == "Olho de Safira":
+                    if item is None:
+                        print("\nOpção de item inválida.")
+                    elif item["nome"] == "Olho de Safira":
                         limpar_tela()
                         escrever_texto(
                             "Você pega o Olho de Safira úmido e o encaixa perfeitamente na órbita vazia."
@@ -464,10 +469,9 @@ def cena_superficie(heroi):
     escrever_texto(f"\nParabéns, {heroi.nome}! Você sobreviveu à masmorra inicial.")
     escrever_texto("Mas a verdadeira jornada por respostas acabou de começar...")
     print("\n" + "=" * 45)
-    input("\n[ FIM DO PRÓLOGO - Pressione ENTER para voltar ao menu ]")
+    input("\n[ FIM DO PRÓLOGO - Pressione ENTER para continuar ]")
 
-    # Retorna o status de fim de jogo para encerrar o loop pacificamente
-    return "fim_de_jogo"
+    return "floresta_inicio"
 
 
 def cena_acampamento(heroi):
@@ -663,6 +667,8 @@ def cena_trilha_lobos(heroi):
                         ataque_base=14,
                         defesa_base=1,
                         xp_recompensa=40,
+                        msg_derrota="A fera solta um último ganido rouco e desaba sobre as folhas secas.",
+                        nome_conhecido=True,
                     )
                     resultado = iniciar_combate(
                         heroi, lobo
@@ -694,6 +700,8 @@ def cena_trilha_lobos(heroi):
                     ataque_base=14,
                     defesa_base=1,
                     xp_recompensa=40,
+                    msg_derrota="A fera solta um último ganido rouco e desaba sobre as folhas secas.",
+                    nome_conhecido=True,
                 )
                 # Chama o combate passando emboscada=True
                 resultado = iniciar_combate(heroi, lobo, emboscada=True)
@@ -763,7 +771,6 @@ def iniciar_exploracao(heroi, sala_inicial="bifurcacao"):
 
         elif sala_atual == "superficie":
             sala_atual = cena_superficie(heroi)
-            sala_atual = "floresta_inicio"
 
         elif sala_atual == "floresta_inicio":
             sala_atual = cena_floresta_inicio(heroi)

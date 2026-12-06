@@ -8,7 +8,7 @@ from core.habilidades import CATALOGO_HABILIDADES  # <-- NOVA IMPORTAÇÃO
 def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
     limpar_tela()
 
-    nome_inimigo_display = inimigo.nome if inimigo.analisado else "Figura Sombria"
+    nome_inimigo_display = inimigo.nome_exibido()
 
     if emboscada:
         escrever_texto(
@@ -33,7 +33,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
     turno = 1
 
     while heroi.esta_vivo() and inimigo.esta_vivo():
-        nome_inimigo_display = inimigo.nome if inimigo.analisado else "Figura Sombria"
+        nome_inimigo_display = inimigo.nome_exibido()
 
         print("\n" + "=" * 45)
         print(f"                  TURNO {turno}                  ")
@@ -113,19 +113,16 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
                         elif detalhes["tipo"] == "magico":
                             # Magia causa dano direto (ignorando a defesa do inimigo)
                             dano_skill = detalhes["dano_fixo"]
-                            inimigo.vida -= dano_skill
-                            if inimigo.vida < 0:
-                                inimigo.vida = 0
+                            dano_causado = inimigo.receber_dano(
+                                dano_skill, ignorar_defesa=True
+                            )
                             escrever_texto(
-                                f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_skill} de dano direto!"
+                                f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_causado} de dano direto!"
                             )
 
                         elif detalhes["tipo"] == "cura":
                             # Cura o jogador sem ultrapassar a vida máxima
-                            cura = detalhes["cura"]
-                            vida_anterior = heroi.vida
-                            heroi.vida = min(heroi.vida + cura, heroi.vida_maxima)
-                            vida_recuperada = heroi.vida - vida_anterior
+                            vida_recuperada = heroi.curar(detalhes["cura"])
                             escrever_texto(
                                 f"Você foca sua energia e usa {nome_hab}! Recuperou {vida_recuperada} HP!"
                             )
@@ -179,10 +176,14 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
 
             if escolha_item.isdigit() and int(escolha_item) > 0:
                 indice_item = int(escolha_item) - 1
-                if 0 <= indice_item < len(heroi.inventario):
+                if heroi.pode_usar_item(indice_item):
                     mensagem = heroi.usar_item(indice_item)
                     escrever_texto(mensagem)
                     turno_gasto = True
+                elif 0 <= indice_item < len(heroi.inventario):
+                    escrever_texto(heroi.usar_item(indice_item))
+                    input("\n(Pressione ENTER para voltar à batalha)")
+                    continue
                 else:
                     print("Opção de item inválida.")
                     continue
@@ -248,9 +249,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             turno += 1
 
     if heroi.esta_vivo():
-        escrever_texto(
-            f"\nCom um último golpe, o(a) {nome_inimigo_display} se desfaz em uma pilha de ossos."
-        )
+        escrever_texto("\n" + inimigo.msg_derrota)
         time.sleep(3)
         return "vitoria"
     else:

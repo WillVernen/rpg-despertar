@@ -30,6 +30,7 @@ def iniciar_jogo():
                 ataque_base=10,
                 defesa_base=0,
                 xp_recompensa=50,
+                msg_derrota="Com um último golpe, a criatura se desfaz em uma pilha de ossos.",
             )
 
             # (O próximo passo será chamar a função de Combate aqui)
