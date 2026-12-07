@@ -12,15 +12,18 @@ RPG de texto em Python 3 (terminal), sem dependências externas. Rodar: `python 
 - Verdade da história: `docs/BIBLIA.md` (curta). Roteiro: `docs/ROTEIRO.md`: leia **só a seção (§) da tarefa**.
 - Não leia `docs/IDEIAS_SEQUENCIA.md` (fora do escopo).
 
-## Arquitetura atual (atualizar após a Fase 3)
+## Arquitetura atual
 - `main.py` — menu, novo jogo (intro + combate tutorial) e carregar.
-- `core/entidades.py` — `Personagem`, `Jogador` (inventário, dinheiro em 4 moedas, XP, save dict), `Inimigo`.
+- `core/dados/` — catálogos com **IDs estáveis** (snake_case): `itens.ITENS` (+ `nome`, `descricao`, `id_por_nome`), `habilidades.HABILIDADES` (+ `id_por_nome`), `inimigos.INIMIGOS` + `criar_inimigo(id)`, `moedas` (`PC/PP/PO`, `formatar(cobre)`). Conteúdo novo entra aqui, não nos módulos de lógica.
+- `core/entidades.py` — `Personagem` (`receber_dano`, `curar`), `Jogador` (`genero`, `inventario {item_id: qtd}`, `dinheiro` em cobre, `progresso`, XP, `to_dict`/`from_dict` com migração de formatos antigos), `Inimigo`.
 - `core/combate.py` — `iniciar_combate(heroi, inimigo, batalha_tutorial, emboscada)` → `"vitoria" | "derrota" | "fuga"`.
-- `core/exploracao.py` — cenas `cena_<id>(heroi) -> proximo_id`; despachante em `iniciar_exploracao`.
-- `core/habilidades.py` — `CATALOGO_HABILIDADES` (chave = nome) + menu.
-- `core/ui.py` — toda entrada/saída: `narrar`, `mostrar`, `ler`, `escolher(titulo, opcoes) -> chave`, `pausar`, `limpar`, `cabecalho`, `g`. Testes injetam I/O com `ui.configurar_io(entrada, saida)`. `combate.py` e `menu.py` já usam; os demais módulos ainda usam `print`/`input`/`limpar_tela`.
-- `core/loja.py`, `core/save.py` (`savegame.json`), `core/historia.py`, `core/menu.py`, `core/utils.py` (`escrever_texto`).
+- `core/cenas/` — cenas `cena_<id>(heroi) -> proximo_id` em `masmorra.py`, `floresta.py`; utilitários em `comum.py`. `__init__.py` tem o registro `CENAS {id: função}`, `CHECKPOINTS`, `FINAIS` e `iniciar_exploracao` (autosave ao entrar num checkpoint). Cena nova: crie a função no arquivo da área e registre em `CENAS`.
+- `core/save.py` — `savegame.json` na pasta do jogo; `VERSAO_SAVE = 2`, migrações em `_MIGRACOES` (`migrar_v1_para_v2`); `carregar_jogo()` → `(heroi, sala)` ou `(None, None)`, levanta `SaveCorrompidoError`. Mudou o formato? Suba a versão e adicione uma migração + fixture em `tests/fixtures/`.
+- `core/habilidades.py` — menu da árvore (dados em `core/dados/habilidades.py`).
+- `core/ui.py` — toda entrada/saída: `narrar`, `mostrar`, `ler`, `escolher(titulo, opcoes) -> chave`, `pausar`, `limpar`, `cabecalho`, `g`. Testes injetam I/O com `ui.configurar_io(entrada, saida)`. Só `combate.py` e `menu.py` usam; `main.py`, `cenas/`, `loja.py`, `habilidades.py`, `historia.py` ainda usam `print`/`input`/`limpar_tela` — migre para `ui` ao mexer neles.
+- `core/loja.py`, `core/historia.py`, `core/menu.py`, `core/utils.py` (`escrever_texto`).
 - Progresso da história: flags em `heroi.progresso` (dict salvo no save).
+- Testes em `tests/` (`test_dados`, `test_entidades`, `test_save`, `test_ui`).
 
 ## Convenções
 - Código, nomes e textos em **português do Brasil**.

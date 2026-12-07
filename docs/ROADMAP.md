@@ -38,7 +38,7 @@
   - Ler: `core/save.py`, `core/entidades.py` (to/from_dict) · Pronto: save v1 antigo carrega corretamente; testes de migração.
 - [x] **3.4 [O]** Quebrar `exploracao.py` → `core/cenas/{__init__,comum,masmorra,floresta}.py`. Registro `CENAS = {id: funcao}` no lugar do if/elif. Status e menu do personagem só em `comum.py`. Remover comentários `# NOVO`/`# ATUALIZADO`.
   - Ler: `core/exploracao.py` · Pronto: nenhum arquivo > 300 linhas; jogo completo jogável do início ao lobo.
-- [ ] **3.5 [S]** Atualizar `CLAUDE.md` (nova arquitetura) e o README (estrutura).
+- [x] **3.5 [S]** Atualizar `CLAUDE.md` (nova arquitetura) e o README (estrutura).
 
 ## Fase 4 — Combate 2.0 e progressão
 - [ ] **4.1 [O]** Fórmula de dano: variação ±15%, crítico (5–10%), mitigação percentual ou dano mínimo de 1. Ação **Defender**. Ferramenta `tools/simular.py`: roda N combates sem interação e imprime taxa de vitória e HP médio restante.
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** 3.4 concluída (próxima: 3.5) · 5.1 concluída · Última atualização: 07/12/2026
+**Estado atual:** Fase 3 concluída (próxima: 4.1) · 5.1 concluída · Última atualização: 07/12/2026

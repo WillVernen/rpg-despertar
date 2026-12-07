@@ -39,15 +39,27 @@ O jogo é executado no terminal e apresenta as instruções de cada ação na te
 .
 |-- main.py              # Inicialização e fluxo principal do jogo
 |-- core/
+|   |-- cenas/           # Exploração: cenas por área e registro de cenas
+|   |   |-- __init__.py  # Registro de cenas, checkpoints e laço de exploração
+|   |   |-- comum.py     # Utilitários compartilhados entre cenas
+|   |   |-- masmorra.py  # Cenas da masmorra
+|   |   `-- floresta.py  # Cenas da floresta
+|   |-- dados/           # Catálogos com IDs estáveis
+|   |   |-- itens.py     # Itens e equipamentos
+|   |   |-- habilidades.py # Habilidades
+|   |   |-- inimigos.py  # Inimigos
+|   |   `-- moedas.py    # Moedas e formatação de valores
 |   |-- combate.py       # Combate por turnos
 |   |-- entidades.py     # Personagens, atributos, inventário e dinheiro
-|   |-- exploracao.py    # Exploração, escolhas e progressão
-|   |-- habilidades.py   # Árvore e catálogo de habilidades
+|   |-- habilidades.py   # Menu da árvore de habilidades
 |   |-- historia.py      # Introdução narrativa
 |   |-- loja.py          # Compras e negociações
-|   |-- menu.py          # Menu principal e limpeza da tela
-|   |-- save.py          # Salvamento e carregamento local
+|   |-- menu.py          # Menu principal
+|   |-- save.py          # Salvamento, carregamento e migração de saves
+|   |-- ui.py            # Entrada e saída do terminal
 |   `-- utils.py         # Exibição gradual de texto
+|-- tests/               # Testes automatizados (pytest)
+|-- docs/                # Documentos de design e planejamento
 |-- .gitignore           # Arquivos locais e temporários ignorados pelo Git
 |-- LICENSE              # Licença MIT
 `-- README.md            # Documentação do projeto
@@ -60,7 +72,7 @@ Possíveis evoluções para versões futuras:
 - Expandir os sistemas de combate, equipamentos e progressão de personagem.
 - Adicionar mais opções e consequências às escolhas de exploração.
 - Ampliar os recursos de inventário, lojas e gerenciamento de itens.
-- Criar testes automatizados para os sistemas do jogo.
+- Ampliar a cobertura de testes automatizados.
 - Adicionar recursos de áudio e elementos visuais.
 - Adaptar a interface para disponibilizar o jogo em outras plataformas.
 
