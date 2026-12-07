@@ -12,10 +12,10 @@ def heroi():
 # --- receber_dano / curar ---
 
 
-def test_receber_dano_subtrai_defesa():
-    alvo = Personagem("Alvo", 1, 50, 5, 3)
-    assert alvo.receber_dano(10) == 7
-    assert alvo.vida == 43
+def test_receber_dano_mitiga_percentual_pela_defesa():
+    alvo = Personagem("Alvo", 1, 50, 5, 10)
+    assert alvo.receber_dano(20) == 10  # defesa 10 corta metade
+    assert alvo.vida == 40
 
 
 def test_receber_dano_ignorando_defesa():
@@ -24,9 +24,15 @@ def test_receber_dano_ignorando_defesa():
     assert alvo.vida == 40
 
 
-def test_receber_dano_menor_que_defesa_nao_cura():
-    alvo = Personagem("Alvo", 1, 50, 5, 20)
-    assert alvo.receber_dano(10) == 0
+def test_receber_dano_tem_minimo_de_1():
+    alvo = Personagem("Alvo", 1, 50, 5, 1000)
+    assert alvo.receber_dano(1) == 1
+    assert alvo.vida == 49
+
+
+def test_receber_dano_zero_nao_fere():
+    alvo = Personagem("Alvo", 1, 50, 5, 0)
+    assert alvo.receber_dano(0) == 0
     assert alvo.vida == 50
 
 
@@ -38,7 +44,7 @@ def test_receber_dano_nao_deixa_vida_negativa():
 
 
 def test_receber_dano_considera_armadura(heroi):
-    heroi.equipar_armadura("broquel_madeira")  # +2
+    heroi.equipar_armadura("broquel_madeira")  # +2 → 10 * 10/12 = 8,3
     assert heroi.receber_dano(10) == 8
     assert heroi.vida == 92
 

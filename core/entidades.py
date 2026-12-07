@@ -1,7 +1,12 @@
 from core.dados import habilidades, itens
 
+# Mitigação percentual: dano * K / (K + defesa). Defesa 10 corta metade do dano.
+CONSTANTE_DEFESA = 10
+
 
 class Personagem:
+    chance_critico = 0.05
+
     def __init__(self, nome, level, vida_maxima, ataque_base, defesa_base):
         self.nome = nome
         self.level = level
@@ -16,9 +21,16 @@ class Personagem:
     def calcular_defesa(self):
         return self.defesa_base
 
+    def calcular_ataque(self):
+        return self.ataque_base
+
     def receber_dano(self, dano, ignorar_defesa=False):
-        defesa = 0 if ignorar_defesa else self.calcular_defesa()
-        dano_real = min(max(0, dano - defesa), self.vida)
+        """Aplica o dano já mitigado pela defesa. Todo golpe que acerta tira pelo menos 1."""
+        if dano <= 0:
+            return 0
+        defesa = 0 if ignorar_defesa else max(0, self.calcular_defesa())
+        dano_real = max(1, round(dano * CONSTANTE_DEFESA / (CONSTANTE_DEFESA + defesa)))
+        dano_real = min(dano_real, self.vida)
         self.vida -= dano_real
         return dano_real
 
@@ -29,6 +41,8 @@ class Personagem:
 
 
 class Jogador(Personagem):
+    chance_critico = 0.10
+
     def __init__(self, nome, genero="masculino"):
         super().__init__(nome, level=1, vida_maxima=100, ataque_base=5, defesa_base=0)
         self.genero = genero

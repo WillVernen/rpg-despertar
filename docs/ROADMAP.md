@@ -41,7 +41,7 @@
 - [x] **3.5 [S]** Atualizar `CLAUDE.md` (nova arquitetura) e o README (estrutura).
 
 ## Fase 4 — Combate 2.0 e progressão
-- [ ] **4.1 [O]** Fórmula de dano: variação ±15%, crítico (5–10%), mitigação percentual ou dano mínimo de 1. Ação **Defender**. Ferramenta `tools/simular.py`: roda N combates sem interação e imprime taxa de vitória e HP médio restante.
+- [x] **4.1 [O]** Fórmula de dano: variação ±15%, crítico (5–10%), mitigação percentual ou dano mínimo de 1. Ação **Defender**. Ferramenta `tools/simular.py`: roda N combates sem interação e imprime taxa de vitória e HP médio restante.
 - [ ] **4.2 [O]** IA de inimigo: cada inimigo tem uma lista de ações com pesos + **intenção telegrafada** ("O lobo se agacha, pronto para saltar..."). Lobo, Esqueleto e Aberração com 2 ações cada.
 - [ ] **4.3 [O]** Fraquezas/resistências (físico/fogo/sombra). "Analisar" passa a custar o turno e revela fraquezas. Habilidades escalam com atributo. Status: sangramento, atordoado.
 - [ ] **4.4 [O]** Árvore real: 3 ramos × 3 níveis com pré-requisitos; Poção de Mana; empilhamento de itens; slots arma/armadura/acessório (o **anel** pode virar acessório com efeito revelado mais tarde).
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** Fase 3 concluída (próxima: 4.1) · 5.1 concluída · Última atualização: 07/12/2026
+**Estado atual:** Fase 3 concluída · 4.1 concluída (próxima: 4.2) · 5.1 concluída · Última atualização: 07/12/2026

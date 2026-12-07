@@ -7,13 +7,52 @@ from core.dados.habilidades import HABILIDADES
 ACOES_COMBATE = {
     "1": "Atacar",
     "2": "Habilidade / Magia",
-    "3": "Fugir",
+    "3": "Defender",
     "4": "Usar Item",
-    "5": "Verificar Status (Ação Livre)",
-    "6": "Analisar Inimigo (Ação Livre)",
+    "5": "Fugir",
+    "6": "Verificar Status (Ação Livre)",
+    "7": "Analisar Inimigo (Ação Livre)",
 }
 
 VOLTAR_BATALHA = "(Pressione ENTER para voltar à batalha)"
+
+VARIACAO_DANO = 0.15  # ±15% em todo golpe
+MULT_CRITICO = 1.5
+REDUCAO_DEFENDER = 0.5  # Defender corta metade do próximo golpe inimigo
+MANA_DEFENDER = 0.10  # e recupera 10% da mana máxima
+
+
+# --- regras puras (sem I/O; usadas pelo jogo e por tools/simular.py) ---
+
+
+def rolar_dano(valor, chance_critico=0.0, rng=random):
+    """Aplica a variação de ±15% e testa o crítico. Devolve (dano, critico)."""
+    dano = valor * rng.uniform(1 - VARIACAO_DANO, 1 + VARIACAO_DANO)
+    critico = rng.random() < chance_critico
+    if critico:
+        dano *= MULT_CRITICO
+    return max(1, round(dano)), critico
+
+
+def golpear(atacante, alvo, valor=None, ignorar_defesa=False, reducao=0.0, rng=random):
+    """Rola o dano de `atacante` (ou de `valor`) e aplica em `alvo`. Devolve (dano_causado, critico)."""
+    if valor is None:
+        valor = atacante.calcular_ataque()
+    dano, critico = rolar_dano(valor, atacante.chance_critico, rng)
+    if reducao:
+        dano = max(1, round(dano * (1 - reducao)))
+    return alvo.receber_dano(dano, ignorar_defesa=ignorar_defesa), critico
+
+
+def defender(heroi):
+    """Recupera parte da mana. A redução de dano é aplicada no golpe inimigo seguinte."""
+    recuperada = min(int(heroi.mana_maxima * MANA_DEFENDER), heroi.mana_maxima - heroi.mana)
+    heroi.mana += recuperada
+    return recuperada
+
+
+def _txt_critico(critico):
+    return " CRÍTICO!" if critico else ""
 
 
 def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
@@ -23,11 +62,11 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
 
     if emboscada:
         ui.narrar(f"Você salta das sombras e embosca o(a) {nome_inimigo_display}!")
-        dano_emboscada = heroi.calcular_ataque()
-        dano_causado = inimigo.receber_dano(dano_emboscada)
+        dano_causado, critico = golpear(heroi, inimigo)
         arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
         ui.narrar(
             f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!"
+            + _txt_critico(critico)
         )
         time.sleep(1)
     else:
@@ -54,19 +93,20 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         escolha = ui.escolher(
             None,
             ACOES_COMBATE,
-            prompt="Escolha sua ação (1-6): ",
+            prompt="Escolha sua ação (1-7): ",
             msg_invalida="Ação inválida. A tensão atrapalha sua mente.",
         )
         ui.limpar()
 
         turno_gasto = False
+        defendendo = False
 
         if escolha == "1":
-            dano_heroi = heroi.calcular_ataque()
-            dano_causado = inimigo.receber_dano(dano_heroi)
+            dano_causado, critico = golpear(heroi, inimigo)
             arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
             ui.narrar(
                 f"Você ataca o(a) {nome_inimigo_display} com sua {arma_nome} e causa {dano_causado} de dano!"
+                + _txt_critico(critico)
             )
             turno_gasto = True
 
@@ -103,20 +143,21 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             turno_gasto = True
 
             if detalhes["tipo"] == "fisico":
-                dano_base = heroi.calcular_ataque()
-                dano_skill = int(dano_base * detalhes["multiplicador_dano"])
-                dano_causado = inimigo.receber_dano(dano_skill)
+                valor = heroi.calcular_ataque() * detalhes["multiplicador_dano"]
+                dano_causado, critico = golpear(heroi, inimigo, valor)
                 ui.narrar(
                     f"Você usa {nome_hab}! O impacto brutal causa {dano_causado} de dano!"
+                    + _txt_critico(critico)
                 )
 
             elif detalhes["tipo"] == "magico":
                 # Magia ignora a defesa do inimigo
-                dano_causado = inimigo.receber_dano(
-                    detalhes["dano_fixo"], ignorar_defesa=True
+                dano_causado, critico = golpear(
+                    heroi, inimigo, detalhes["dano_fixo"], ignorar_defesa=True
                 )
                 ui.narrar(
                     f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_causado} de dano direto!"
+                    + _txt_critico(critico)
                 )
 
             elif detalhes["tipo"] == "cura":
@@ -126,6 +167,15 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
                 )
 
         elif escolha == "3":
+            defendendo = True
+            mana = defender(heroi)
+            texto = "Você firma os pés e ergue a guarda, à espera do próximo golpe."
+            if mana:
+                texto += f" Respira fundo e recupera {mana} MP."
+            ui.narrar(texto)
+            turno_gasto = True
+
+        elif escolha == "5":
             if batalha_tutorial:
                 ui.narrar(
                     "Você tenta correr, mas as paredes estreitas e a escuridão bloqueiam sua fuga!"
@@ -174,7 +224,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             ui.narrar(heroi.usar_item(item_id))
             turno_gasto = True
 
-        elif escolha == "5":
+        elif escolha == "6":
             mostrar_status(heroi)
             ui.pausar(VOLTAR_BATALHA)
             continue
@@ -193,10 +243,14 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
 
         if inimigo.esta_vivo() and turno_gasto:
             time.sleep(1)
-            dano_sofrido = heroi.receber_dano(inimigo.ataque_base)
-            ui.narrar(
-                f"\nO(A) {nome_inimigo_display} avança e te atinge, causando {dano_sofrido} de dano!"
+            dano_sofrido, critico = golpear(
+                inimigo, heroi, reducao=REDUCAO_DEFENDER if defendendo else 0.0
             )
+            if defendendo:
+                texto = f"\nO(A) {nome_inimigo_display} avança, mas sua guarda absorve parte do golpe: {dano_sofrido} de dano."
+            else:
+                texto = f"\nO(A) {nome_inimigo_display} avança e te atinge, causando {dano_sofrido} de dano!"
+            ui.narrar(texto + _txt_critico(critico))
             time.sleep(1)
 
         if turno_gasto:
