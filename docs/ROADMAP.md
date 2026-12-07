@@ -26,7 +26,7 @@
   - Pronto: descrição de cena não é redigitada no loop; Game Over em qualquer morte; save corrompido mostra aviso e não fecha o jogo.
 
 ## Fase 2 — Testes dos sistemas puros
-- [ ] **2.1 [S]** Testes `pytest` para: `receber_dano`, `ganhar_xp` (incluindo vários níveis de uma vez), dinheiro, `usar_item`, `to_dict`/`from_dict` (ida e volta), `carregar_jogo` com arquivo ausente/corrompido (usar `tmp_path`).
+- [x] **2.1 [S]** Testes `pytest` para: `receber_dano`, `ganhar_xp` (incluindo vários níveis de uma vez), dinheiro, `usar_item`, `to_dict`/`from_dict` (ida e volta), `carregar_jogo` com arquivo ausente/corrompido (usar `tmp_path`).
   - Ler: `core/entidades.py`, `core/save.py` · Pronto: ≥ 15 testes passando.
 
 ## Fase 3 — Refatoração estrutural  *(sem mudar a jogabilidade)*
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** 1.2 concluída (próxima: 2.1) · 5.1 concluída · Última atualização: 06/12/2026
+**Estado atual:** 2.1 concluída (próxima: 3.1) · 5.1 concluída · Última atualização: 07/12/2026
