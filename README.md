@@ -33,6 +33,18 @@ py main.py
 
 O jogo é executado no terminal e apresenta as instruções de cada ação na tela. Os dados salvos são armazenados localmente em `savegame.json`, criado ao salvar a partida.
 
+### Executável para Windows
+
+Quem não tem Python pode baixar o `.zip` da página de [Releases](https://github.com/WillVernen/rpg-despertar/releases), extrair e abrir `ODespertar.exe`. Os saves e as opções ficam na mesma pasta do executável.
+
+Para gerar o executável a partir do código (requer `pip install -r requirements-dev.txt`):
+
+```bash
+python tools/build_exe.py --versao 0.1.0
+```
+
+O resultado fica em `dist/`: `ODespertar.exe` e o pacote `ODespertar-<versão>-windows.zip`.
+
 ## Estrutura do projeto
 
 ```text

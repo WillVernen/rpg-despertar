@@ -70,6 +70,13 @@ def test_caminho_do_save_e_absoluto():
     assert os.path.isabs(save.ARQUIVO_SAVE)
 
 
+def test_no_executavel_saves_ficam_ao_lado_do_exe(monkeypatch, tmp_path):
+    exe = tmp_path / "ODespertar.exe"
+    monkeypatch.setattr(save.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(save.sys, "executable", str(exe))
+    assert save.pasta_do_jogo() == str(tmp_path)
+
+
 def test_salvar_grava_versao_e_genero(arquivo_save):
     save.salvar_jogo(Jogador("Teste", genero="feminino"), "bifurcacao")
     dados = json.loads(arquivo_save.read_text(encoding="utf-8"))

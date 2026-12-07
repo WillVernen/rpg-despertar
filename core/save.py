@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 
 from core.entidades import (
     Jogador,
@@ -11,7 +12,16 @@ from core.entidades import (
 )
 
 VERSAO_SAVE = 3
-PASTA_JOGO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def pasta_do_jogo():
+    """Onde ficam saves e opções: ao lado do `.exe` no executável, na raiz do projeto fora dele."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+PASTA_JOGO = pasta_do_jogo()
 ARQUIVO_SAVE = os.path.join(PASTA_JOGO, "savegame.json")
 SLOTS = (1, 2, 3)
 

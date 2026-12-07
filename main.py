@@ -119,4 +119,15 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ui.preparar_terminal()
     carregar_opcoes()
-    iniciar_jogo()
+    try:
+        iniciar_jogo()
+    except KeyboardInterrupt:
+        pass
+    except Exception:
+        # No .exe a janela fecharia na hora: mostra o erro para o jogador poder relatá-lo.
+        if not getattr(sys, "frozen", False):
+            raise
+        import traceback
+
+        traceback.print_exc()
+        input("\nOcorreu um erro inesperado. Anote a mensagem acima e pressione ENTER para sair.")

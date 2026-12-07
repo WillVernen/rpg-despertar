@@ -11,3 +11,5 @@ savegame.json
 .ruff_cache/
 savegame_*.json
 opcoes.json
+build/
+dist/
