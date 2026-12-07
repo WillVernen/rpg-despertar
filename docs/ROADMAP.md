@@ -59,7 +59,7 @@
 - Pronto por item: jogável, `simular.py` aprovando os encontros, flags 🚩 da seção implementadas.
 - [x] **6.1** Ajustes do Prólogo e do hub (§P ✏️, §1.1 ✏️): **escolha de gênero** e revisão dos textos com gênero fixo, fragmentos #1 e #2, Ficha de Cobre, título do Capítulo 1, desaparecimento do Colecionador.
 - [x] **6.2** Cabana de Bastião (§1.3). Ao sair, marcar `progresso["cabana_concluida"]` (faz o Colecionador sumir).
-- [ ] **6.3** Bosque dos Sussurros (§1.4).
+- [x] **6.3** Bosque dos Sussurros (§1.4).
 - [ ] **6.4** Ponte: Arconte + Heitor + fim do capítulo (§1.5).
 
 ## Fase 7 — Polimento e distribuição
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** Fases 3, 4 e 5 concluídas; 6.1 e 6.2 feitas (próxima: 6.3, substitui a `cena_bosque` provisória de `floresta.py`) · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026
+**Estado atual:** Fases 3, 4 e 5 concluídas; 6.1 a 6.3 feitas (próxima: 6.4, substitui a `cena_ponte` provisória de `bosque.py`) · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026
