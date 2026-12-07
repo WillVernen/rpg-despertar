@@ -25,6 +25,7 @@ SANGRAMENTO_FRACAO = 0.05  # dano por rodada: 5% da vida máxima, ignora defesa
 
 ELEMENTOS = {"fisico": "físico", "fogo": "fogo", "sombra": "sombra"}
 STATUS = {"sangramento": "Sangrando", "atordoado": "Atordoado"}
+STATUS_FEMININO = {"atordoado": "Atordoada"}
 ATRIBUTOS = {
     "ataque": lambda p: p.calcular_ataque(),
     "poder": lambda p: p.calcular_poder(),
@@ -303,10 +304,15 @@ def _txt_afinidade(alvo, elemento):
     return ""
 
 
+def _nome_status(personagem, status_id):
+    nome = STATUS[status_id]
+    return ui.g(personagem, nome, STATUS_FEMININO.get(status_id, nome))
+
+
 def _txt_status(personagem):
     if not personagem.status:
         return ""
-    return " [" + ", ".join(STATUS[s] for s in personagem.status) + "]"
+    return " [" + ", ".join(_nome_status(personagem, s) for s in personagem.status) + "]"
 
 
 def _txt_ativos(inimigo):
@@ -625,7 +631,7 @@ def mostrar_status(heroi):
         f"Poder: {heroi.calcular_poder()}"
     )
     if heroi.status:
-        condicoes = ", ".join(f"{STATUS[s]} ({t})" for s, t in heroi.status.items())
+        condicoes = ", ".join(f"{_nome_status(heroi, s)} ({t})" for s, t in heroi.status.items())
         ui.mostrar(f"Condições: {condicoes}")
     for slot, rotulo in itens.SLOTS.items():
         ui.mostrar(f"{rotulo}: {_nome_equipado(heroi.equipado(slot), 'Nenhum')}")

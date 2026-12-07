@@ -1,8 +1,5 @@
 from core import ui, utils
 
-# Mantido para os módulos que ainda importam daqui.
-limpar_tela = ui.limpar
-
 OPCOES_TITULO = {
     "1": "Novo Jogo",
     "2": "Carregar Jogo",

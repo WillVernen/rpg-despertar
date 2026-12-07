@@ -1,10 +1,10 @@
 import time
 
-from core.utils import escrever_texto
-from core.menu import limpar_tela
+from core import ui
 from core.dados import itens, moedas
 from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
+from core.narrativa import obter_fragmento
 from core.cenas.comum import escolher_item_inventario, menu_personagem_livre
 
 
@@ -14,57 +14,60 @@ def cena_bifurcacao(heroi):
         heroi.progresso["estatua_vasculhada"] = False
 
     while True:
-        limpar_tela()
-        print("\n" + "=" * 45)
-        print("             A BIFURCAÇÃO DE PEDRA             ")
-        print("=" * 45)
-        print(f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP")
-        print("=" * 45)
-        print("Você está em um corredor úmido. O caminho se divide em dois.")
-        print("1. Aproximar-se da porta de madeira (Luz fraca e calor emanando debaixo dela)")
-        print("2. Descer a escadaria espiral (Vento gelado e escuridão profunda)")
+        ui.limpar()
+        ui.mostrar("\n" + "=" * 45)
+        ui.mostrar("             A BIFURCAÇÃO DE PEDRA             ")
+        ui.mostrar("=" * 45)
+        ui.mostrar(f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP")
+        ui.mostrar("=" * 45)
+        ui.mostrar("Você está em um corredor úmido. O caminho se divide em dois.")
+        ui.mostrar("1. Aproximar-se da porta de madeira (Luz fraca e calor emanando debaixo dela)")
+        ui.mostrar("2. Descer a escadaria espiral (Vento gelado e escuridão profunda)")
 
         # A opção 3 só aparece se a estátua ainda não foi vasculhada
         if not heroi.progresso["estatua_vasculhada"]:
-            print("3. Investigar a estátua peculiar no centro da bifurcação")
+            ui.mostrar("3. Investigar a estátua peculiar no centro da bifurcação")
 
-        print("4. Menu do Personagem (Status e Inventário)")
-        print("=" * 45)
+        ui.mostrar("4. Menu do Personagem (Status e Inventário)")
+        ui.mostrar("=" * 45)
 
-        escolha = input("\nO que você faz?: ")
+        escolha = ui.ler("\nO que você faz?: ")
 
         if escolha == "1":
-            limpar_tela()
-            escrever_texto("Você empurra a pesada porta de madeira. Suas dobradiças rangem ecoando pelo corredor...")
+            ui.limpar()
+            ui.narrar("Você empurra a pesada porta de madeira. Suas dobradiças rangem ecoando pelo corredor...")
             time.sleep(1)
             return "porta_madeira"  # Retorna o nome da próxima sala
 
         elif escolha == "2":
-            limpar_tela()
-            escrever_texto("Você engole em seco e começa a descer os degraus escorregadios. O frio penetra seus ossos...")
+            ui.limpar()
+            ui.narrar("Você engole em seco e começa a descer os degraus escorregadios. O frio penetra seus ossos...")
             time.sleep(1)
             return "escadaria"  # Retorna o nome da próxima sala
 
         elif escolha == "3" and not heroi.progresso["estatua_vasculhada"]:
-            limpar_tela()
-            escrever_texto("Você se aproxima da estátua. É a figura de um corvo de pedra segurando um farol em miniatura.")
+            ui.limpar()
+            ui.narrar("Você se aproxima da estátua. É a figura de um corvo de pedra segurando um farol em miniatura.")
             time.sleep(1)
-            escrever_texto("O Farol... A mesma palavra do bilhete de Elara. Quem construiu isso?")
-            escrever_texto("Ao tocar na miniatura do farol, você ouve um leve 'click'. Um compartimento oculto se abre na base.")
-            escrever_texto("Lá dentro, você encontra um Anel Estranho com um emblema apagado e 5 Peças de Prata (PP)!")
+            ui.narrar("O Farol... A mesma palavra do bilhete de Elara. Quem construiu isso?")
+            ui.narrar("Ao tocar na miniatura do farol, você ouve um leve 'click'. Um compartimento oculto se abre na base.")
+            ui.narrar("Lá dentro, você encontra um Anel com Emblema Apagado e 5 Peças de Prata (PP)!")
+            ui.narrar("O emblema é um corvo gasto, quase ilegível.")
 
             # Adiciona os itens e atualiza o progresso para a opção sumir do menu
             heroi.adicionar_item("anel_emblema_apagado")
             heroi.adicionar_dinheiro(5 * moedas.PP)
             heroi.progresso["estatua_vasculhada"] = True
+            heroi.progresso["anel_obtido"] = True
 
-            input("\n(Pressione ENTER para voltar)")
+            if not obter_fragmento(heroi, "anel_estatua"):
+                ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "4":
             menu_personagem_livre(heroi, "bifurcacao")
 
         else:
-            print("\nOpção inválida. Tente novamente.")
+            ui.mostrar("\nOpção inválida. Tente novamente.")
             time.sleep(1)
 
 
@@ -76,60 +79,59 @@ def cena_porta_madeira(heroi):
         heroi.progresso["diario_lido"] = False
 
     while True:
-        limpar_tela()
-        print("\n" + "=" * 45)
-        print("              ALOJAMENTO DOS GUARDAS           ")
-        print("=" * 45)
-        print("Uma pequena sala iluminada por uma tocha moribunda.")
-        print("Há uma mesa bagunçada e um suporte de armas enferrujado.")
-        print("É um beco sem saída. A única saída é por onde você entrou.")
-        print("=" * 45)
+        ui.limpar()
+        ui.mostrar("\n" + "=" * 45)
+        ui.mostrar("              ALOJAMENTO DOS GUARDAS           ")
+        ui.mostrar("=" * 45)
+        ui.mostrar("Uma pequena sala iluminada por uma tocha moribunda.")
+        ui.mostrar("Há uma mesa bagunçada e um suporte de armas enferrujado.")
+        ui.mostrar("É um beco sem saída. A única saída é por onde você entrou.")
+        ui.mostrar("=" * 45)
 
         if not heroi.progresso["espada_encontrada"]:
-            print("1. Vasculhar o suporte de armas")
+            ui.mostrar("1. Vasculhar o suporte de armas")
         else:
-            print("1. (Suporte de armas vazio)")
+            ui.mostrar("1. (Suporte de armas vazio)")
 
-        print("2. Ler o livro aberto sobre a mesa")
-        print("3. Voltar para a Bifurcação")
-        print("4. Menu do Personagem")
-        print("=" * 45)
+        ui.mostrar("2. Ler o livro aberto sobre a mesa")
+        ui.mostrar("3. Voltar para a Bifurcação")
+        ui.mostrar("4. Menu do Personagem")
+        ui.mostrar("=" * 45)
 
-        escolha = input("\nO que você faz?: ")
+        escolha = ui.ler("\nO que você faz?: ")
 
         if escolha == "1" and not heroi.progresso["espada_encontrada"]:
-            limpar_tela()
-            escrever_texto("A maioria das armas está quebrada ou inútil.")
-            escrever_texto("Porém, você encontra uma Espada Curta de Ferro em condições aceitáveis.")
-            escrever_texto("É muito melhor que sua viga de madeira.")
+            ui.limpar()
+            ui.narrar("A maioria das armas está quebrada ou inútil.")
+            ui.narrar("Porém, você encontra uma Espada Curta de Ferro em condições aceitáveis.")
+            ui.narrar("É muito melhor que sua viga de madeira.")
 
             heroi.equipar("espada_curta_ferro")
             heroi.progresso["espada_encontrada"] = True
 
-            print(f"\nVocê equipou a Espada Curta de Ferro. Seu ataque subiu para {heroi.calcular_ataque()}!")
-            input("\n(Pressione ENTER para voltar)")
+            ui.mostrar(f"\nVocê equipou a Espada Curta de Ferro. Seu ataque subiu para {heroi.calcular_ataque()}!")
+            ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "2":
-            limpar_tela()
-            escrever_texto("As páginas estão manchadas de sangue seco. Uma entrada recente chama atenção:")
-            print("\n" + "-" * 40)
-            escrever_texto("'A cobaia #402 acordou mais cedo que o previsto.'", 0.04)
-            escrever_texto(
-                "'O soro do esquecimento funcionou, mas as memórias residuais o tornam perigoso.'",
-                0.04,
-            )
-            escrever_texto("'Se ele tentar chegar ao Farol, ativem as Sombras.'", 0.04)
-            print("-" * 40)
+            ui.limpar()
+            ui.narrar("As páginas estão manchadas de sangue seco. Uma entrada recente chama atenção:")
+            ui.mostrar("\n" + "-" * 40)
+            ui.narrar("'A cobaia #402 acordou mais cedo que o previsto.'", 0.04)
+            perigo = ui.g(heroi, "o tornam perigoso", "a tornam perigosa")
+            ui.narrar(f"'O soro do esquecimento funcionou, mas as memórias residuais {perigo}.'", 0.04)
+            ui.narrar(f"'Se {ui.g(heroi, 'ele', 'ela')} tentar chegar ao Farol, ativem as Sombras.'", 0.04)
+            ui.mostrar("-" * 40)
 
             if not heroi.progresso["diario_lido"]:
-                escrever_texto("\nSua mente dispara. Cobaia #402? Soro do esquecimento? Isso explica sua perda de memória.")
+                ui.narrar("\nSua mente dispara. Cobaia #402? Soro do esquecimento? Isso explica sua perda de memória.")
                 heroi.progresso["diario_lido"] = True
 
-            input("\n(Pressione ENTER para voltar)")
+            if not obter_fragmento(heroi, "diario_guardas"):
+                ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "3":
-            limpar_tela()
-            escrever_texto("Você deixa o alojamento e volta para o corredor frio.")
+            ui.limpar()
+            ui.narrar("Você deixa o alojamento e volta para o corredor frio.")
             time.sleep(1)
             return "bifurcacao"  # Retorna para a sala anterior!
 
@@ -137,37 +139,37 @@ def cena_porta_madeira(heroi):
             menu_personagem_livre(heroi, "porta_madeira")
 
         else:
-            print("\nOpção inválida ou já realizada.")
+            ui.mostrar("\nOpção inválida ou já realizada.")
             time.sleep(1)
 
 
 def cena_escadaria(heroi):
-    limpar_tela()
-    escrever_texto("Você desce os degraus em espiral com cuidado.")
-    escrever_texto("A luz da tocha vai ficando para trás até você ser engolido pela escuridão.")
+    ui.limpar()
+    ui.narrar("Você desce os degraus em espiral com cuidado.")
+    ui.narrar("A luz da tocha vai ficando para trás até você ser engolido pela escuridão.")
     time.sleep(1)
 
-    escrever_texto("\nDe repente, um degrau quebrado cede sob o seu peso!")
+    ui.narrar("\nDe repente, um degrau quebrado cede sob o seu peso!")
 
-    print("\n1. Tentar pular para o próximo degrau (Requer sorte/agilidade)")
-    print("2. Segurar-se nas pedras da parede")
+    ui.mostrar("\n1. Tentar pular para o próximo degrau (Requer sorte/agilidade)")
+    ui.mostrar("2. Segurar-se nas pedras da parede")
 
-    escolha = input("\nReação rápida! (1-2): ")
+    escolha = ui.ler("\nReação rápida! (1-2): ")
 
-    limpar_tela()
+    ui.limpar()
     if escolha == "1":
-        escrever_texto("Você salta no escuro! Seu pé escorrega ao aterrissar e você torce o tornozelo.")
+        ui.narrar("Você salta no escuro! Seu pé escorrega ao aterrissar e você torce o tornozelo.")
         dano = heroi.receber_dano(5, ignorar_defesa=True)
-        print(f"\nVocê sofreu {dano} de dano pela queda. HP atual: {heroi.vida}/{heroi.vida_maxima}")
+        ui.mostrar(f"\nVocê sofreu {dano} de dano pela queda. HP atual: {heroi.vida}/{heroi.vida_maxima}")
     else:
-        escrever_texto("Você rasga as mãos nas pedras afiadas, mas consegue se estabilizar sem cair.")
-        escrever_texto("Apesar do susto, você está ileso.")
+        ui.narrar("Você rasga as mãos nas pedras afiadas, mas consegue se estabilizar sem cair.")
+        ui.narrar(f"Apesar do susto, você está {ui.g(heroi, 'ileso', 'ilesa')}.")
 
-    input("\n(Pressione ENTER para continuar descendo...)")
+    ui.pausar("(Pressione ENTER para continuar descendo...)")
 
-    limpar_tela()
-    escrever_texto("Após alguns minutos de descida tensa, a escadaria termina.")
-    escrever_texto("O som de água corrente ecoa pelas paredes.")
+    ui.limpar()
+    ui.narrar("Após alguns minutos de descida tensa, a escadaria termina.")
+    ui.narrar("O som de água corrente ecoa pelas paredes.")
     time.sleep(3)
 
     return "salao_alagado"  # Encaminha para o próximo grande nível do jogo
@@ -178,19 +180,19 @@ def cena_salao_alagado(heroi):
     if "guardiao_morto" not in heroi.progresso:
         heroi.progresso["guardiao_morto"] = False
 
-    limpar_tela()
-    print("\n" + "=" * 45)
-    print("                 O SALÃO ALAGADO               ")
-    print("=" * 45)
-    escrever_texto("Você pisa em uma poça d'água gélida até a altura dos tornozelos.")
-    escrever_texto("O cheiro de lodo e decomposição é insuportável.")
+    ui.limpar()
+    ui.mostrar("\n" + "=" * 45)
+    ui.mostrar("                 O SALÃO ALAGADO               ")
+    ui.mostrar("=" * 45)
+    ui.narrar("Você pisa em uma poça d'água gélida até a altura dos tornozelos.")
+    ui.narrar("O cheiro de lodo e decomposição é insuportável.")
 
     # Se o monstro ainda não foi morto, a batalha inicia!
     if not heroi.progresso["guardiao_morto"]:
         time.sleep(1)
-        escrever_texto("\nDe repente, a água começa a borbulhar violentamente à sua frente.")
-        escrever_texto("Uma abominação feita de ossos e lodo se ergue para bloquear a passagem!")
-        input("\n(Pressione ENTER para se defender!)")
+        ui.narrar("\nDe repente, a água começa a borbulhar violentamente à sua frente.")
+        ui.narrar("Uma abominação feita de ossos e lodo se ergue para bloquear a passagem!")
+        ui.pausar("(Pressione ENTER para se defender!)")
 
         # Instancia um inimigo mais forte e chama a função de combate
         guardiao = criar_inimigo("aberracao_lodo")
@@ -199,11 +201,11 @@ def cena_salao_alagado(heroi):
         )  # True para impedir fuga
 
         if resultado == "vitoria":
-            limpar_tela()
-            escrever_texto("A abominação solta um guincho estridente e se dissolve em uma poça de lama escura.")
+            ui.limpar()
+            ui.narrar("A abominação solta um guincho estridente e se dissolve em uma poça de lama escura.")
             time.sleep(1)
-            escrever_texto("\nNo meio dos restos da criatura, algo brilha com uma luz azul intensa.")
-            escrever_texto("Você se abaixa e recolhe um [Olho de Safira] e [20 Peças de Cobre].")
+            ui.narrar("\nNo meio dos restos da criatura, algo brilha com uma luz azul intensa.")
+            ui.narrar("Você se abaixa e recolhe um [Olho de Safira] e [20 Peças de Cobre].")
 
             heroi.adicionar_item("olho_safira")
             heroi.adicionar_dinheiro(20)
@@ -211,9 +213,9 @@ def cena_salao_alagado(heroi):
 
             mensagens_xp = heroi.ganhar_xp(guardiao.xp_recompensa)
             for msg in mensagens_xp:
-                print(f"{msg}")
+                ui.mostrar(f"{msg}")
 
-            input("\n(Pressione ENTER para prosseguir para o fundo do salão...)")
+            ui.pausar("(Pressione ENTER para prosseguir para o fundo do salão...)")
         else:
             # Se o herói morrer, retorna 'derrota' para encerrar o motor
             return "derrota"
@@ -225,63 +227,63 @@ def cena_salao_alagado(heroi):
 def cena_enigma_porta(heroi):
     primeira_vez = True
     while True:
-        limpar_tela()
-        print("\n" + "=" * 45)
-        print("             O PORTÃO DOS OBSERVADORES         ")
-        print("=" * 45)
-        narrar = escrever_texto if primeira_vez else print
+        ui.limpar()
+        ui.mostrar("\n" + "=" * 45)
+        ui.mostrar("             O PORTÃO DOS OBSERVADORES         ")
+        ui.mostrar("=" * 45)
+        narrar = ui.narrar if primeira_vez else ui.mostrar
         primeira_vez = False
         narrar("No final do salão, um gigantesco portão de bronze barra a saída.")
         narrar("No centro da porta, há o rosto esculpido de um gigante com a boca aberta.")
         narrar("A órbita esquerda do gigante abriga um rubi cravado, mas a órbita direita está VAZIA.")
-        print("=" * 45)
+        ui.mostrar("=" * 45)
 
-        print("1. Ler a inscrição na base do portão")
-        print("2. Tentar empurrar o portão com força bruta")
-        print("3. Abrir Inventário e usar um item na órbita vazia")
-        print("4. Menu do Personagem")
+        ui.mostrar("1. Ler a inscrição na base do portão")
+        ui.mostrar("2. Tentar empurrar o portão com força bruta")
+        ui.mostrar("3. Abrir Inventário e usar um item na órbita vazia")
+        ui.mostrar("4. Menu do Personagem")
 
-        escolha = input("\nO que você faz?: ")
+        escolha = ui.ler("\nO que você faz?: ")
 
         if escolha == "1":
-            limpar_tela()
-            print("\n" + "-" * 45)
-            escrever_texto("'O Guardião das águas afogadas retém a visão.'", 0.04)
-            escrever_texto("'Devolva ao sentinela o que o lodo escondeu,'", 0.04)
-            escrever_texto("'e o caminho para as estrelas se abrirá.'", 0.04)
-            print("-" * 45)
-            input("\n(Pressione ENTER para voltar)")
+            ui.limpar()
+            ui.mostrar("\n" + "-" * 45)
+            ui.narrar("'O Guardião das águas afogadas retém a visão.'", 0.04)
+            ui.narrar("'Devolva ao sentinela o que o lodo escondeu,'", 0.04)
+            ui.narrar("'e o caminho para as estrelas se abrirá.'", 0.04)
+            ui.mostrar("-" * 45)
+            ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "2":
-            limpar_tela()
-            escrever_texto("Você empurra com todas as suas forças, mas o bronze denso não cede um milímetro sequer.")
-            input("\n(Pressione ENTER para voltar)")
+            ui.limpar()
+            ui.narrar("Você empurra com todas as suas forças, mas o bronze denso não cede um milímetro sequer.")
+            ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "3":
-            limpar_tela()
+            ui.limpar()
             item_id = escolher_item_inventario(
                 heroi,
                 "\nEscolha o número do item para inserir na órbita (ou '0' para voltar): ",
             )
             if item_id == "olho_safira":
-                limpar_tela()
-                escrever_texto("Você pega o Olho de Safira úmido e o encaixa perfeitamente na órbita vazia.")
+                ui.limpar()
+                ui.narrar("Você pega o Olho de Safira úmido e o encaixa perfeitamente na órbita vazia.")
                 time.sleep(1)
-                escrever_texto("\nUm som profundo de engrenagens ancestrais ecoa pelo salão!")
-                escrever_texto("O rosto do gigante parece se iluminar, e as pesadas portas se abrem lentamente...")
+                ui.narrar("\nUm som profundo de engrenagens ancestrais ecoa pelo salão!")
+                ui.narrar("O rosto do gigante parece se iluminar, e as pesadas portas se abrem lentamente...")
 
                 heroi.remover_item("olho_safira")
 
-                input("\n(Pressione ENTER para atravessar o portão!)")
+                ui.pausar("(Pressione ENTER para atravessar o portão!)")
                 return "superficie"
 
             if item_id:
-                escrever_texto(f"\nVocê tenta encaixar o(a) {itens.nome(item_id)} na órbita, mas a peça não entra. Nada acontece.")
-            input("\n(Pressione ENTER para voltar)")
+                ui.narrar(f"\nVocê tenta encaixar o(a) {itens.nome(item_id)} na órbita, mas a peça não entra. Nada acontece.")
+            ui.pausar("(Pressione ENTER para voltar)")
 
         elif escolha == "4":
             menu_personagem_livre(heroi, "enigma_porta")
 
         else:
-            print("\nOpção inválida.")
+            ui.mostrar("\nOpção inválida.")
             time.sleep(1)
