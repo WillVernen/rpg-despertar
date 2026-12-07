@@ -1,30 +1,22 @@
-import os
+from core import ui, utils
 
-from core import utils
+# Mantido para os módulos que ainda importam daqui.
+limpar_tela = ui.limpar
 
-
-def limpar_tela():
-    # Limpa o terminal do VSCode/Windows (cls) ou Linux/Mac (clear)
-    os.system("cls" if os.name == "nt" else "clear")
-
-
-def exibir_titulo():
-    print("========================================")
-    print("             O DESPERTAR                ")  # Podemos mudar o título depois
-    print("========================================")
-    print("1. Novo Jogo")
-    print("2. Carregar Jogo")
-    print("3. Opções")
-    print("4. Sair")
-    print("========================================")
+OPCOES_TITULO = {
+    "1": "Novo Jogo",
+    "2": "Carregar Jogo",
+    "3": "Opções",
+    "4": "Sair",
+}
 
 
 def menu_principal():
     while True:
-        limpar_tela()
-        exibir_titulo()
-
-        escolha = input("\nO que você deseja fazer? (1-4): ")
+        ui.limpar()
+        escolha = ui.escolher(
+            "O DESPERTAR", OPCOES_TITULO, prompt="O que você deseja fazer? (1-4): "
+        )
 
         if escolha == "1":
             return "novo_jogo"
@@ -32,15 +24,13 @@ def menu_principal():
             return "carregar_jogo"
         elif escolha == "3":
             menu_opcoes()
-        elif escolha == "4":
-            return "sair"
         else:
-            input("\nOpção inválida. Pressione ENTER para tentar novamente.")
+            return "sair"
 
 
 def menu_opcoes():
     while True:
-        limpar_tela()
+        ui.limpar()
         atual = next(
             (
                 nome
@@ -49,23 +39,15 @@ def menu_opcoes():
             ),
             "Personalizada",
         )
-        print("========================================")
-        print("                OPÇÕES                  ")
-        print("========================================")
-        print(f"Velocidade do texto: {atual}")
-        print("----------------------------------------")
-        for chave, (nome, _) in utils.OPCOES_VELOCIDADE.items():
-            print(f"{chave}. {nome}")
-        print("0. Voltar")
-        print("========================================")
-
-        escolha = input("\nEscolha a velocidade do texto: ")
+        ui.cabecalho("OPÇÕES")
+        ui.mostrar(f"Velocidade do texto: {atual}")
+        ui.mostrar("-" * ui.LARGURA)
+        opcoes = {chave: nome for chave, (nome, _) in utils.OPCOES_VELOCIDADE.items()}
+        opcoes["0"] = "Voltar"
+        escolha = ui.escolher(None, opcoes, prompt="Escolha a velocidade do texto: ")
 
         if escolha == "0":
             return
-        if escolha in utils.OPCOES_VELOCIDADE:
-            utils.definir_velocidade_texto(utils.OPCOES_VELOCIDADE[escolha][1])
-            utils.escrever_texto("Assim o texto vai aparecer durante o jogo.")
-            input("\n(Pressione ENTER para continuar)")
-        else:
-            input("\nOpção inválida. Pressione ENTER para tentar novamente.")
+        utils.definir_velocidade_texto(utils.OPCOES_VELOCIDADE[escolha][1])
+        ui.narrar("Assim o texto vai aparecer durante o jogo.")
+        ui.pausar()

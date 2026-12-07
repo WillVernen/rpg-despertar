@@ -18,12 +18,13 @@ RPG de texto em Python 3 (terminal), sem dependências externas. Rodar: `python 
 - `core/combate.py` — `iniciar_combate(heroi, inimigo, batalha_tutorial, emboscada)` → `"vitoria" | "derrota" | "fuga"`.
 - `core/exploracao.py` — cenas `cena_<id>(heroi) -> proximo_id`; despachante em `iniciar_exploracao`.
 - `core/habilidades.py` — `CATALOGO_HABILIDADES` (chave = nome) + menu.
+- `core/ui.py` — toda entrada/saída: `narrar`, `mostrar`, `ler`, `escolher(titulo, opcoes) -> chave`, `pausar`, `limpar`, `cabecalho`, `g`. Testes injetam I/O com `ui.configurar_io(entrada, saida)`. `combate.py` e `menu.py` já usam; os demais módulos ainda usam `print`/`input`/`limpar_tela`.
 - `core/loja.py`, `core/save.py` (`savegame.json`), `core/historia.py`, `core/menu.py`, `core/utils.py` (`escrever_texto`).
 - Progresso da história: flags em `heroi.progresso` (dict salvo no save).
 
 ## Convenções
 - Código, nomes e textos em **português do Brasil**.
-- O jogador escolhe o gênero do protagonista: texto que se refere a ele(a) nunca tem gênero fixo (usar o helper de gênero, criado na tarefa 3.1).
+- O jogador escolhe o gênero do protagonista: texto que se refere a ele(a) nunca tem gênero fixo. Use `ui.g(heroi, "o Arquiteto", "a Arquiteta")` dentro de f-strings (passe a expressão inteira, com artigo). Lê `heroi.genero` (`"masculino"`/`"feminino"`; sem o atributo, vale masculino).
 - Todo dano passa por `receber_dano` (nunca altere `vida` diretamente).
 - Saves antigos devem continuar carregando (use `.get()` com valor padrão / migração).
 - Não adicione dependências sem perguntar.

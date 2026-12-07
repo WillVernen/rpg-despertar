@@ -1,33 +1,39 @@
 import time
 import random
-from core.utils import escrever_texto
-from core.menu import limpar_tela
-from core.habilidades import CATALOGO_HABILIDADES  # <-- NOVA IMPORTAÇÃO
+from core import ui
+from core.habilidades import CATALOGO_HABILIDADES
+
+ACOES_COMBATE = {
+    "1": "Atacar",
+    "2": "Habilidade / Magia",
+    "3": "Fugir",
+    "4": "Usar Item",
+    "5": "Verificar Status (Ação Livre)",
+    "6": "Analisar Inimigo (Ação Livre)",
+}
+
+VOLTAR_BATALHA = "(Pressione ENTER para voltar à batalha)"
 
 
 def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
-    limpar_tela()
+    ui.limpar()
 
     nome_inimigo_display = inimigo.nome_exibido()
 
     if emboscada:
-        escrever_texto(
-            f"Você salta das sombras e embosca o(a) {nome_inimigo_display}!", 0.03
-        )
+        ui.narrar(f"Você salta das sombras e embosca o(a) {nome_inimigo_display}!")
         dano_emboscada = heroi.calcular_ataque()
         dano_causado = inimigo.receber_dano(dano_emboscada)
         arma_nome = (
             heroi.arma_equipada["nome"] if heroi.arma_equipada else "mãos livres"
         )
-        escrever_texto(
-            f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!",
-            0.03,
+        ui.narrar(
+            f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!"
         )
         time.sleep(1)
     else:
-        escrever_texto(
-            f"Um(a) {nome_inimigo_display} surge das sombras e bloqueia o seu caminho!",
-            0.03,
+        ui.narrar(
+            f"Um(a) {nome_inimigo_display} surge das sombras e bloqueia o seu caminho!"
         )
 
     turno = 1
@@ -35,31 +41,24 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
     while heroi.esta_vivo() and inimigo.esta_vivo():
         nome_inimigo_display = inimigo.nome_exibido()
 
-        print("\n" + "=" * 45)
-        print(f"                  TURNO {turno}                  ")
-        print("=" * 45)
-
-        # O HP e MP do herói agora são visíveis
-        print(
+        ui.mostrar()
+        ui.cabecalho(f"TURNO {turno}")
+        ui.mostrar(
             f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP | {heroi.mana}/{heroi.mana_maxima} MP"
         )
-
         if inimigo.analisado:
-            print(f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP")
+            ui.mostrar(f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP")
         else:
-            print(f" {nome_inimigo_display}: ???/??? HP")
+            ui.mostrar(f" {nome_inimigo_display}: ???/??? HP")
+        ui.separador()
 
-        print("=" * 45)
-        print("1. Atacar")
-        print("2. Habilidade / Magia")  # <-- NOVA OPÇÃO
-        print("3. Fugir")
-        print("4. Usar Item")
-        print("5. Verificar Status (Ação Livre)")
-        print("6. Analisar Inimigo (Ação Livre)")
-        print("=" * 45)
-
-        escolha = input("\nEscolha sua ação (1-6): ")
-        limpar_tela()
+        escolha = ui.escolher(
+            None,
+            ACOES_COMBATE,
+            prompt="Escolha sua ação (1-6): ",
+            msg_invalida="Ação inválida. A tensão atrapalha sua mente.",
+        )
+        ui.limpar()
 
         turno_gasto = False
 
@@ -69,178 +68,134 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             arma_nome = (
                 heroi.arma_equipada["nome"] if heroi.arma_equipada else "mãos livres"
             )
-            escrever_texto(
+            ui.narrar(
                 f"Você ataca o(a) {nome_inimigo_display} com sua {arma_nome} e causa {dano_causado} de dano!"
             )
             turno_gasto = True
 
-        elif escolha == "2":  # --- NOVO SISTEMA DE HABILIDADES ---
+        elif escolha == "2":
             if not heroi.habilidades:
-                print("Você ainda não aprendeu nenhuma habilidade.")
-                input("\n(Pressione ENTER para voltar à batalha)")
+                ui.mostrar("Você ainda não aprendeu nenhuma habilidade.")
+                ui.pausar(VOLTAR_BATALHA)
                 continue
 
-            print("\n--- SUAS HABILIDADES ---")
-            for i, hab_nome in enumerate(heroi.habilidades):
-                custo = CATALOGO_HABILIDADES[hab_nome]["custo_mp"]
-                print(f"{i + 1}. {hab_nome} ({custo} MP)")
-            print("0. Voltar")
+            opcoes = {
+                str(i + 1): f"{hab_nome} ({CATALOGO_HABILIDADES[hab_nome]['custo_mp']} MP)"
+                for i, hab_nome in enumerate(heroi.habilidades)
+            }
+            opcoes["0"] = "Voltar"
+            hab_escolha = ui.escolher(
+                "SUAS HABILIDADES", opcoes, prompt="Escolha a habilidade: "
+            )
+            ui.limpar()
 
-            hab_escolha = input("\nEscolha a habilidade: ")
-            limpar_tela()
-
-            if hab_escolha.isdigit() and int(hab_escolha) > 0:
-                indice = int(hab_escolha) - 1
-                if 0 <= indice < len(heroi.habilidades):
-                    nome_hab = heroi.habilidades[indice]
-                    detalhes = CATALOGO_HABILIDADES[nome_hab]
-
-                    # Verifica se tem Mana suficiente
-                    if heroi.mana >= detalhes["custo_mp"]:
-                        heroi.mana -= detalhes["custo_mp"]  # Consome o MP
-                        turno_gasto = True
-
-                        # Processa o efeito com base no TIPO da habilidade
-                        if detalhes["tipo"] == "fisico":
-                            # Dano base multiplicado
-                            dano_base = heroi.calcular_ataque()
-                            dano_skill = int(dano_base * detalhes["multiplicador_dano"])
-                            dano_causado = inimigo.receber_dano(dano_skill)
-                            escrever_texto(
-                                f"Você usa {nome_hab}! O impacto brutal causa {dano_causado} de dano!"
-                            )
-
-                        elif detalhes["tipo"] == "magico":
-                            # Magia causa dano direto (ignorando a defesa do inimigo)
-                            dano_skill = detalhes["dano_fixo"]
-                            dano_causado = inimigo.receber_dano(
-                                dano_skill, ignorar_defesa=True
-                            )
-                            escrever_texto(
-                                f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_causado} de dano direto!"
-                            )
-
-                        elif detalhes["tipo"] == "cura":
-                            # Cura o jogador sem ultrapassar a vida máxima
-                            vida_recuperada = heroi.curar(detalhes["cura"])
-                            escrever_texto(
-                                f"Você foca sua energia e usa {nome_hab}! Recuperou {vida_recuperada} HP!"
-                            )
-                    else:
-                        print(
-                            f"MP insuficiente! {nome_hab} requer {detalhes['custo_mp']} MP."
-                        )
-                        continue  # Não gasta o turno
-                else:
-                    print("Opção inválida.")
-                    continue
-            else:
-                print("Ação cancelada.")
+            if hab_escolha == "0":
+                ui.mostrar("Ação cancelada.")
                 continue
+
+            nome_hab = heroi.habilidades[int(hab_escolha) - 1]
+            detalhes = CATALOGO_HABILIDADES[nome_hab]
+
+            if heroi.mana < detalhes["custo_mp"]:
+                ui.mostrar(
+                    f"MP insuficiente! {nome_hab} requer {detalhes['custo_mp']} MP."
+                )
+                continue
+
+            heroi.mana -= detalhes["custo_mp"]
+            turno_gasto = True
+
+            if detalhes["tipo"] == "fisico":
+                dano_base = heroi.calcular_ataque()
+                dano_skill = int(dano_base * detalhes["multiplicador_dano"])
+                dano_causado = inimigo.receber_dano(dano_skill)
+                ui.narrar(
+                    f"Você usa {nome_hab}! O impacto brutal causa {dano_causado} de dano!"
+                )
+
+            elif detalhes["tipo"] == "magico":
+                # Magia ignora a defesa do inimigo
+                dano_causado = inimigo.receber_dano(
+                    detalhes["dano_fixo"], ignorar_defesa=True
+                )
+                ui.narrar(
+                    f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_causado} de dano direto!"
+                )
+
+            elif detalhes["tipo"] == "cura":
+                vida_recuperada = heroi.curar(detalhes["cura"])
+                ui.narrar(
+                    f"Você foca sua energia e usa {nome_hab}! Recuperou {vida_recuperada} HP!"
+                )
 
         elif escolha == "3":
             if batalha_tutorial:
-                escrever_texto(
+                ui.narrar(
                     "Você tenta correr, mas as paredes estreitas e a escuridão bloqueiam sua fuga!"
                 )
-                escrever_texto(
-                    "Esta é uma luta pela sobrevivência. Fugir não é uma opção!"
-                )
+                ui.narrar("Esta é uma luta pela sobrevivência. Fugir não é uma opção!")
                 turno_gasto = True
             else:
-                escrever_texto(
+                ui.narrar(
                     "Você dá as costas para o perigo e tenta correr desesperadamente..."
                 )
                 time.sleep(1)
 
-                chance_fuga = random.randint(1, 100)
-
-                if chance_fuga <= 50:
-                    escrever_texto(
+                if random.randint(1, 100) <= 50:
+                    ui.narrar(
                         "Você consegue despistar a criatura e escapar com vida... desta vez!"
                     )
                     time.sleep(2)
                     return "fuga"
-                else:
-                    escrever_texto(
-                        f"O(A) {nome_inimigo_display} é mais rápido e bloqueia sua rota de fuga!"
-                    )
-                    turno_gasto = True
+                ui.narrar(
+                    f"O(A) {nome_inimigo_display} é mais rápido e bloqueia sua rota de fuga!"
+                )
+                turno_gasto = True
 
         elif escolha == "4":
             if not heroi.mostrar_inventario():
-                input("\n(Pressione ENTER para voltar à batalha)")
+                ui.pausar(VOLTAR_BATALHA)
                 continue
 
-            escolha_item = input("\nEscolha o número do item (ou '0' para cancelar): ")
+            escolha_item = ui.ler("\nEscolha o número do item (ou '0' para cancelar): ")
 
             if escolha_item.isdigit() and int(escolha_item) > 0:
                 indice_item = int(escolha_item) - 1
                 if heroi.pode_usar_item(indice_item):
-                    mensagem = heroi.usar_item(indice_item)
-                    escrever_texto(mensagem)
+                    ui.narrar(heroi.usar_item(indice_item))
                     turno_gasto = True
                 elif 0 <= indice_item < len(heroi.inventario):
-                    escrever_texto(heroi.usar_item(indice_item))
-                    input("\n(Pressione ENTER para voltar à batalha)")
+                    ui.narrar(heroi.usar_item(indice_item))
+                    ui.pausar(VOLTAR_BATALHA)
                     continue
                 else:
-                    print("Opção de item inválida.")
+                    ui.mostrar("Opção de item inválida.")
                     continue
             else:
-                print("Ação cancelada.")
+                ui.mostrar("Ação cancelada.")
                 continue
 
         elif escolha == "5":
-            print("\n--- SEU STATUS ---")
-            print(
-                f"Nome: {heroi.nome} | Level: {heroi.level} ({heroi.xp}/{heroi.xp_necessario} XP)"
-            )  # <-- ATUALIZADO
-            print(f"Pontos de Habilidade: {heroi.pontos_habilidade}")  # <-- NOVO
-            print(f"HP: {heroi.vida}/{heroi.vida_maxima}")
-            print(
-                f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()}"
-            )
-
-            arma_nome = (
-                heroi.arma_equipada["nome"] if heroi.arma_equipada else "Nenhuma"
-            )
-            armadura_nome = (
-                heroi.armadura_equipada["nome"]
-                if heroi.armadura_equipada
-                else "Nenhuma"
-            )
-            print(f"Arma Equipada: {arma_nome}")
-            print(f"Armadura Equipada: {armadura_nome}")
-
-            print(
-                f"Dinheiro: {heroi.dinheiro['cobre']} PC | {heroi.dinheiro['prata']} PP | {heroi.dinheiro['ouro']} PO | {heroi.dinheiro['platina']} PL"
-            )
-            print(f"Total estimado: {heroi.total_em_ouro():.2f} PO")
-            input("\n(Pressione ENTER para voltar à batalha)")
-            continue
-
-        elif escolha == "6":
-            inimigo.analisado = True
-            print("\n--- ANALISANDO O INIMIGO ---")
-            print("Sua visão se ajusta à escuridão e você reconhece a ameaça.")
-            print(f"É um(a) {inimigo.nome} (Level {inimigo.level})!")
-            print(f"HP Atual: {inimigo.vida}/{inimigo.vida_maxima}")
-            print(
-                f"Força de Ataque: {inimigo.ataque_base} | Defesa: {inimigo.defesa_base}"
-            )
-            input("\n(Pressione ENTER para voltar à batalha)")
+            mostrar_status(heroi)
+            ui.pausar(VOLTAR_BATALHA)
             continue
 
         else:
-            print("Ação inválida. A tensão atrapalha sua mente.")
+            inimigo.analisado = True
+            ui.mostrar("\n--- ANALISANDO O INIMIGO ---")
+            ui.mostrar("Sua visão se ajusta à escuridão e você reconhece a ameaça.")
+            ui.mostrar(f"É um(a) {inimigo.nome} (Level {inimigo.level})!")
+            ui.mostrar(f"HP Atual: {inimigo.vida}/{inimigo.vida_maxima}")
+            ui.mostrar(
+                f"Força de Ataque: {inimigo.ataque_base} | Defesa: {inimigo.defesa_base}"
+            )
+            ui.pausar(VOLTAR_BATALHA)
             continue
 
         if inimigo.esta_vivo() and turno_gasto:
             time.sleep(1)
-            dano_inimigo = inimigo.ataque_base
-            dano_sofrido = heroi.receber_dano(dano_inimigo)
-            escrever_texto(
+            dano_sofrido = heroi.receber_dano(inimigo.ataque_base)
+            ui.narrar(
                 f"\nO(A) {nome_inimigo_display} avança e te atinge, causando {dano_sofrido} de dano!"
             )
             time.sleep(1)
@@ -249,12 +204,35 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             turno += 1
 
     if heroi.esta_vivo():
-        escrever_texto("\n" + inimigo.msg_derrota)
+        ui.narrar("\n" + inimigo.msg_derrota)
         time.sleep(3)
         return "vitoria"
-    else:
-        escrever_texto(
-            "\nSua visão escurece... O frio do chão é a última coisa que você sente antes do fim."
-        )
-        time.sleep(3)
-        return "derrota"
+
+    ui.narrar(
+        "\nSua visão escurece... O frio do chão é a última coisa que você sente antes do fim."
+    )
+    time.sleep(3)
+    return "derrota"
+
+
+def mostrar_status(heroi):
+    ui.mostrar("\n--- SEU STATUS ---")
+    ui.mostrar(
+        f"Nome: {heroi.nome} | Level: {heroi.level} ({heroi.xp}/{heroi.xp_necessario} XP)"
+    )
+    ui.mostrar(f"Pontos de Habilidade: {heroi.pontos_habilidade}")
+    ui.mostrar(f"HP: {heroi.vida}/{heroi.vida_maxima}")
+    ui.mostrar(
+        f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()}"
+    )
+    arma_nome = heroi.arma_equipada["nome"] if heroi.arma_equipada else "Nenhuma"
+    armadura_nome = (
+        heroi.armadura_equipada["nome"] if heroi.armadura_equipada else "Nenhuma"
+    )
+    ui.mostrar(f"Arma Equipada: {arma_nome}")
+    ui.mostrar(f"Armadura Equipada: {armadura_nome}")
+    d = heroi.dinheiro
+    ui.mostrar(
+        f"Dinheiro: {d['cobre']} PC | {d['prata']} PP | {d['ouro']} PO | {d['platina']} PL"
+    )
+    ui.mostrar(f"Total estimado: {heroi.total_em_ouro():.2f} PO")
