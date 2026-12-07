@@ -63,7 +63,7 @@
 - [x] **6.4** Ponte: Arconte + Heitor + fim do capítulo (§1.5).
 
 ## Fase 7 — Polimento e distribuição
-- [ ] **7.1 [S]** Cores ANSI (ou `rich`), arte ASCII nos momentos-chave, tela de opções, 3 slots de save, créditos.
+- [x] **7.1 [S]** Cores ANSI (ou `rich`), arte ASCII nos momentos-chave, tela de opções, 3 slots de save, créditos.
 - [ ] **7.2** **Playtest com 2–3 pessoas** (sem ajuda sua). Anotar onde travaram/entediaram → lista de ajustes.
 - [ ] **7.3 [S]** Build `.exe` com PyInstaller; release no GitHub.
 
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** Fases 3, 4, 5 e 6 concluídas: Capítulo 1 jogável até o fim (`fim_capitulo_1` provisória até o Cap. 2; próxima: 7.1) · moeda única (PO) · `core/combate/` dividido em `regras`/`roteiro`/`luta` · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026
+**Estado atual:** Fases 3, 4, 5 e 6 concluídas e 7.1 feita: Capítulo 1 jogável até o fim (`fim_capitulo_1` provisória até o Cap. 2; próxima: 7.2) · cores ANSI, arte ASCII, Opções persistentes, 3 espaços de save e créditos · moeda única (PO) · `core/combate/` dividido em `regras`/`roteiro`/`luta` · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026

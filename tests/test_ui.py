@@ -77,3 +77,35 @@ def test_g_feminino():
     heroi = Jogador("Teste")
     heroi.genero = "feminino"
     assert ui.g(heroi, "o Arquiteto", "a Arquiteta") == "a Arquiteta"
+
+# --- cores e arte ---
+
+
+def test_cor_some_com_io_injetado(terminal_falso):
+    assert ui.cor("Olá", "perigo") == "Olá"
+
+
+def test_cor_no_terminal(monkeypatch):
+    monkeypatch.setattr(ui, "_terminal", True)
+    monkeypatch.setattr(ui, "_suporta_cores", True)
+    monkeypatch.setattr(ui, "_cores", True)
+    assert ui.cor("Olá", "perigo") == f"{ui.ESTILOS['perigo']}Olá{ui.RESET}"
+    assert ui.cor("Olá", "inexistente") == "Olá"
+    ui.definir_cores(False)
+    assert ui.cor("Olá", "perigo") == "Olá"
+
+
+def test_cor_vida_escolhe_estilo(monkeypatch):
+    monkeypatch.setattr(ui, "_terminal", True)
+    monkeypatch.setattr(ui, "_suporta_cores", True)
+    monkeypatch.setattr(ui, "_cores", True)
+    assert ui.cor_vida(40, 50).startswith(ui.ESTILOS["sucesso"])
+    assert ui.cor_vida(20, 50).startswith(ui.ESTILOS["aviso"])
+    assert ui.cor_vida(5, 50).startswith(ui.ESTILOS["perigo"])
+
+
+def test_mostrar_arte_centraliza_o_bloco(terminal_falso):
+    _, saida = terminal_falso
+    ui.mostrar_arte(["ab", "abcd"])
+    margem = (ui.LARGURA - 4) // 2
+    assert saida == [" " * margem + "ab", " " * margem + "abcd"]

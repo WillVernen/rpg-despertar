@@ -7,6 +7,7 @@ digitação) e `limpar` não mexe no terminal.
 """
 
 import os
+import sys
 
 from core import utils
 
@@ -15,6 +16,20 @@ LARGURA = 45
 _entrada = input
 _saida = print
 _terminal = True
+_cores = True
+_suporta_cores = True
+
+RESET = "\033[0m"
+ESTILOS = {
+    "titulo": "\033[1;33m",
+    "destaque": "\033[1m",
+    "perigo": "\033[1;31m",
+    "sucesso": "\033[32m",
+    "aviso": "\033[33m",
+    "magia": "\033[36m",
+    "memoria": "\033[35m",
+    "sutil": "\033[2m",
+}
 
 
 def configurar_io(entrada=None, saida=None):
@@ -23,6 +38,38 @@ def configurar_io(entrada=None, saida=None):
     _terminal = entrada is None and saida is None
     _entrada = entrada or input
     _saida = saida or print
+
+
+def preparar_terminal():
+    """Liga as sequências ANSI no console do Windows; sem terminal de verdade, nada de cores."""
+    global _suporta_cores
+    if os.name == "nt":
+        os.system("")
+    _suporta_cores = sys.stdout.isatty()
+
+
+def definir_cores(ligadas):
+    global _cores
+    _cores = bool(ligadas)
+
+
+def cores_ligadas():
+    """Preferência do jogador (menu de Opções)."""
+    return _cores
+
+
+def cor(texto, estilo):
+    """Pinta o texto com um estilo de ESTILOS. Sem cores (opção, teste ou terminal), devolve o texto puro."""
+    if not (_cores and _terminal and _suporta_cores) or estilo not in ESTILOS:
+        return texto
+    return f"{ESTILOS[estilo]}{texto}{RESET}"
+
+
+def cor_vida(atual, maximo):
+    """"atual/maximo" em verde, amarelo ou vermelho conforme a fração restante."""
+    fracao = atual / maximo if maximo else 0
+    estilo = "sucesso" if fracao > 0.5 else "aviso" if fracao > 0.25 else "perigo"
+    return cor(f"{atual}/{maximo}", estilo)
 
 
 def mostrar(texto=""):
@@ -53,13 +100,22 @@ def limpar():
 
 
 def separador():
-    _saida("=" * LARGURA)
+    _saida(cor("=" * LARGURA, "sutil"))
 
 
 def cabecalho(titulo):
     separador()
-    _saida(titulo.center(LARGURA).rstrip())
+    _saida(cor(titulo.center(LARGURA).rstrip(), "titulo"))
     separador()
+
+
+def mostrar_arte(linhas, estilo=None):
+    """Mostra uma arte ASCII (lista de linhas) centralizada como um bloco na LARGURA."""
+    largura = max((len(linha) for linha in linhas), default=0)
+    margem = " " * max(0, (LARGURA - largura) // 2)
+    for linha in linhas:
+        texto = (margem + linha).rstrip()
+        _saida(cor(texto, estilo) if estilo else texto)
 
 
 def escolher(titulo, opcoes, prompt="Escolha uma opção: ", msg_invalida="Opção inválida."):
@@ -73,7 +129,7 @@ def escolher(titulo, opcoes, prompt="Escolha uma opção: ", msg_invalida="Opç�
     if titulo:
         cabecalho(titulo)
     for chave, rotulo in opcoes.items():
-        _saida(f"{chave}. {rotulo}")
+        _saida(f"{cor(chave, 'destaque')}. {rotulo}")
     separador()
     while True:
         escolha = ler(f"\n{prompt}")

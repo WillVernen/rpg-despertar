@@ -1,5 +1,6 @@
 from core import ui
 from core.combate import mostrar_status
+from core import save
 from core.save import salvar_jogo
 from core.habilidades import menu_arvore_habilidades
 from core.dados import itens
@@ -102,7 +103,7 @@ def menu_personagem_livre(heroi, sala_atual):
             ui.limpar()
             ui.narrar("Salvando o jogo...")
             if salvar_jogo(heroi, sala_atual):
-                ui.mostrar("\nJogo salvo com sucesso!")
+                ui.mostrar(ui.cor(f"\nJogo salvo no Espaço {save.slot_atual}!", "sucesso"))
             else:
                 ui.mostrar("\nNão foi possível gravar o arquivo de save.")
             ui.pausar("(Pressione ENTER para voltar)")

@@ -7,6 +7,7 @@ obtenção) e `capitulo` (número do capítulo atual).
 """
 
 from core import ui
+from core.dados import arte
 from core.dados.fragmentos import FRAGMENTOS, FRAGMENTOS_PARA_FINAL_3
 
 # --- Fragmentos de Memória (regras puras) ---
@@ -63,7 +64,7 @@ def texto_flashback(heroi, fragmento_id):
 def mostrar_flashback(heroi, fragmento_id):
     ui.mostrar("\nUma dor aguda atrás dos olhos. O mundo some por um instante...\n")
     for linha in texto_flashback(heroi, fragmento_id):
-        ui.narrar(f"  {linha}")
+        ui.narrar(ui.cor(f"  {linha}", "memoria"))
     ui.mostrar("\n...e volta. Algo em você se encaixa no lugar.")
     ui.pausar()
 
@@ -132,10 +133,10 @@ def iniciar_capitulo(heroi, numero, nome):
     heroi.progresso["capitulo"] = numero
     ui.limpar()
     ui.mostrar("\n" * 3)
-    ui.separador()
+    ui.mostrar_arte(arte.ORNAMENTO, "titulo")
     ui.mostrar("")
-    ui.mostrar(f"CAPÍTULO {numero}".center(ui.LARGURA).rstrip())
-    ui.mostrar(nome.upper().center(ui.LARGURA).rstrip())
+    ui.mostrar(ui.cor(f"CAPÍTULO {numero}".center(ui.LARGURA).rstrip(), "destaque"))
+    ui.mostrar(ui.cor(nome.upper().center(ui.LARGURA).rstrip(), "titulo"))
     ui.mostrar("")
-    ui.separador()
+    ui.mostrar_arte(arte.ORNAMENTO, "titulo")
     ui.pausar()

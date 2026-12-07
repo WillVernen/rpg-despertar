@@ -1,27 +1,23 @@
 import sys
 import time
 from core import ui
-from core.menu import menu_principal
+from core.menu import escolher_slot, menu_principal, tela_creditos, tela_game_over
 from core.historia import introducao
 from core.entidades import Jogador
 from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
 from core.cenas import iniciar_exploracao
-from core.save import carregar_jogo, SaveCorrompidoError
-
-
-def tela_game_over():
-    ui.mostrar("\n====================")
-    ui.mostrar("     GAME OVER      ")
-    ui.mostrar("====================")
-    ui.ler("\nPressione ENTER para voltar ao Menu Principal.")
+from core.opcoes import carregar_opcoes
+from core.save import carregar_jogo, usar_slot, SaveCorrompidoError
 
 
 def explorar(heroi, sala_inicial="bifurcacao"):
-    """Roda a exploração e mostra o Game Over se o herói morrer."""
+    """Roda a exploração; mostra o Game Over se o herói morrer e os créditos no fim da jornada."""
     resultado = iniciar_exploracao(heroi, sala_inicial=sala_inicial)
     if resultado == "derrota":
         tela_game_over()
+    elif resultado == "fim_de_jogo":
+        tela_creditos()
 
 
 def iniciar_jogo():
@@ -31,6 +27,10 @@ def iniciar_jogo():
         estado_atual = menu_principal()
 
         if estado_atual == "novo_jogo":
+            slot = escolher_slot("NOVA JORNADA: ESCOLHA UM ESPAÇO", novo_jogo=True)
+            if slot is None:
+                continue
+            usar_slot(slot)
             ui.limpar()
             ui.mostrar("Iniciando uma nova jornada...")
             pular = ui.ler("\nPular a introdução? (s/N): ").strip().lower() == "s"
@@ -84,10 +84,12 @@ def iniciar_jogo():
                 tela_game_over()
 
         elif estado_atual == "carregar_jogo":
+            slot = escolher_slot("CARREGAR JOGO")
+            if slot is None:
+                continue
             ui.limpar()
-            ui.mostrar("Procurando arquivos de save...")
             try:
-                heroi_salvo, sala_salva = carregar_jogo()
+                heroi_salvo, sala_salva = carregar_jogo(slot)
             except SaveCorrompidoError:
                 ui.mostrar("\nO arquivo de save está corrompido e não pôde ser carregado.")
                 ui.mostrar("Comece um novo jogo e salve novamente para substituí-lo.")
@@ -95,6 +97,7 @@ def iniciar_jogo():
                 continue
 
             if heroi_salvo:
+                usar_slot(slot)
                 ui.mostrar(f"\nSave encontrado! {ui.g(heroi_salvo, 'Bem-vindo', 'Bem-vinda')} de volta, {heroi_salvo.nome}.")
                 ui.mostrar(
                     f"Status: Nível {heroi_salvo.level} | HP: {heroi_salvo.vida}/{heroi_salvo.vida_maxima}"
@@ -103,7 +106,7 @@ def iniciar_jogo():
 
                 explorar(heroi_salvo, sala_inicial=sala_salva)
             else:
-                ui.mostrar("\nNenhum jogo salvo foi encontrado.")
+                ui.mostrar("\nEste espaço está vazio.")
                 ui.pausar("(Pressione ENTER para voltar ao menu)")
 
         elif estado_atual == "sair":
@@ -114,4 +117,6 @@ def iniciar_jogo():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    ui.preparar_terminal()
+    carregar_opcoes()
     iniciar_jogo()

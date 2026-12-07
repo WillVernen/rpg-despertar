@@ -1,3 +1,4 @@
+from core import ui
 from core.save import salvar_jogo
 from core.cenas.masmorra import (
     cena_bifurcacao,
@@ -45,8 +46,8 @@ def iniciar_exploracao(heroi, sala_inicial="bifurcacao"):
     while heroi.esta_vivo() and sala_atual not in FINAIS:
         cena = CENAS.get(sala_atual)
         if cena is None:
-            print(f"\n[Erro] Sala desconhecida: '{sala_atual}'. Voltando ao menu.")
-            input("\n(Pressione ENTER para continuar)")
+            ui.mostrar(f"\n[Erro] Sala desconhecida: '{sala_atual}'. Voltando ao menu.")
+            ui.pausar()
             return "erro"
 
         if sala_atual != ultimo_checkpoint and sala_atual in CHECKPOINTS:

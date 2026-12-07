@@ -8,7 +8,7 @@ Flags em `progresso`: `arconte_visto`, `resposta_arconte` ("verdade" | "quem" |
 from core import ui
 from core.cenas.comum import menu_personagem_livre
 from core.combate import iniciar_combate
-from core.dados import itens, moedas
+from core.dados import arte, itens, moedas
 from core.dados.inimigos import criar_inimigo
 from core.narrativa import obter_fragmento
 
@@ -145,6 +145,8 @@ def _fim_do_capitulo(heroi):
     ui.narrar("Você dá o primeiro passo em direção a ela, e a luz branca do topo se apaga.")
     ui.narrar("Por um instante, só há escuro.")
     ui.narrar("Então ela volta a acender, vermelha, cor de sangue.")
+    ui.mostrar()
+    ui.mostrar_arte(arte.FAROL_VERMELHO, "perigo")
     ui.narrar("\nAo longe, um sino começa a tocar. Começa o expurgo.")
     heroi.progresso["capitulo_1_concluido"] = True
     ui.pausar()
@@ -154,6 +156,7 @@ def cena_fim_capitulo_1(heroi):
     """Provisória até o Capítulo 2: o save fica parado aqui."""
     while True:
         ui.limpar()
+        ui.mostrar_arte(arte.FIM, "titulo")
         ui.cabecalho("FIM DO CAPÍTULO 1")
         ui.mostrar("O Capítulo 2 chega numa próxima atualização. Seu progresso está salvo.")
         escolha = ui.escolher(

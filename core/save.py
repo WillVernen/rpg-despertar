@@ -13,6 +13,10 @@ from core.entidades import (
 VERSAO_SAVE = 3
 PASTA_JOGO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQUIVO_SAVE = os.path.join(PASTA_JOGO, "savegame.json")
+SLOTS = (1, 2, 3)
+
+# Espaço usado pelo autosave e pelo "Salvar Jogo" da partida em andamento.
+slot_atual = 1
 
 
 class SaveCorrompidoError(Exception):
@@ -66,12 +70,51 @@ def migrar(dados):
     return dados
 
 
-def salvar_jogo(heroi, sala_atual):
+def arquivo_save(slot=None):
+    """
+    Caminho do arquivo de um espaço (padrão: o atual). O espaço 1 é o
+    `savegame.json` de sempre, para os saves antigos aparecerem nele.
+    """
+    slot = slot or slot_atual
+    if slot == 1:
+        return ARQUIVO_SAVE
+    base, extensao = os.path.splitext(ARQUIVO_SAVE)
+    return f"{base}_{slot}{extensao}"
+
+
+def usar_slot(slot):
+    """Define o espaço da partida em andamento."""
+    global slot_atual
+    if slot not in SLOTS:
+        raise ValueError(f"espaço de save inválido: {slot!r}")
+    slot_atual = slot
+
+
+def slot_ocupado(slot):
+    return os.path.exists(arquivo_save(slot))
+
+
+def descrever_slot(slot):
+    """Uma linha para o menu: herói, nível e capítulo, "Vazio" ou "Arquivo corrompido"."""
+    try:
+        heroi, _ = carregar_jogo(slot)
+    except SaveCorrompidoError:
+        return "Arquivo corrompido"
+    if heroi is None:
+        return "Vazio"
+    capitulo = heroi.progresso.get("capitulo")
+    momento = f"Capítulo {capitulo}" if capitulo else "Prólogo"
+    if heroi.progresso.get("capitulo_1_concluido") and capitulo == 1:
+        momento = "Fim do Capítulo 1"
+    return f"{heroi.nome} | Nível {heroi.level} | {momento}"
+
+
+def salvar_jogo(heroi, sala_atual, slot=None):
     """Salva os dados do herói e a sala em que ele estava. Retorna True/False."""
     dados = {"versao": VERSAO_SAVE, "heroi": heroi.to_dict(), "sala_atual": sala_atual}
 
     try:
-        with open(ARQUIVO_SAVE, "w", encoding="utf-8") as f:
+        with open(arquivo_save(slot), "w", encoding="utf-8") as f:
             json.dump(dados, f, indent=4, ensure_ascii=False)
     except OSError:
         return False
@@ -79,18 +122,19 @@ def salvar_jogo(heroi, sala_atual):
     return True
 
 
-def carregar_jogo():
+def carregar_jogo(slot=None):
     """
-    Lê o arquivo JSON e recria o herói e a sala.
+    Lê o arquivo JSON do espaço (padrão: o atual) e recria o herói e a sala.
 
     Retorna (None, None) se não houver save; levanta SaveCorrompidoError se o
     arquivo existir mas estiver ilegível ou incompleto.
     """
-    if not os.path.exists(ARQUIVO_SAVE):
+    caminho = arquivo_save(slot)
+    if not os.path.exists(caminho):
         return None, None
 
     try:
-        with open(ARQUIVO_SAVE, "r", encoding="utf-8") as f:
+        with open(caminho, "r", encoding="utf-8") as f:
             dados = migrar(json.load(f))
         heroi = Jogador.from_dict(dados["heroi"])
         sala_atual = dados.get("sala_atual", "bifurcacao")

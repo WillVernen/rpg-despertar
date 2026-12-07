@@ -12,6 +12,7 @@ from core.entidades import Jogador
 def arquivo_save(tmp_path, monkeypatch):
     caminho = tmp_path / "savegame.json"
     monkeypatch.setattr(save, "ARQUIVO_SAVE", str(caminho))
+    monkeypatch.setattr(save, "slot_atual", 1)
     return caminho
 
 
@@ -166,3 +167,41 @@ def test_versao_desconhecida_levanta_erro(arquivo_save, versao):
     arquivo_save.write_text(json.dumps(dados), encoding="utf-8")
     with pytest.raises(save.SaveCorrompidoError):
         save.carregar_jogo()
+
+# --- espaços de save ---
+
+
+def test_espaco_1_e_o_arquivo_de_sempre(arquivo_save):
+    assert save.arquivo_save(1) == str(arquivo_save)
+    assert save.arquivo_save(2) == str(arquivo_save.with_name("savegame_2.json"))
+
+
+def test_espacos_sao_independentes(arquivo_save):
+    save.salvar_jogo(Jogador("Ana"), "floresta", slot=2)
+    assert save.carregar_jogo(1) == (None, None)
+    heroi, sala = save.carregar_jogo(2)
+    assert (heroi.nome, sala) == ("Ana", "floresta")
+
+
+def test_usar_slot_muda_o_padrao(arquivo_save):
+    save.usar_slot(3)
+    save.salvar_jogo(Jogador("Bia"), "cabana")
+    assert save.slot_ocupado(3) and not save.slot_ocupado(1)
+    assert save.carregar_jogo()[0].nome == "Bia"
+
+
+def test_usar_slot_invalido():
+    with pytest.raises(ValueError):
+        save.usar_slot(4)
+
+
+def test_descrever_slot(arquivo_save):
+    assert save.descrever_slot(1) == "Vazio"
+    heroi = Jogador("Ana")
+    save.salvar_jogo(heroi, "bifurcacao", slot=1)
+    assert save.descrever_slot(1) == "Ana | Nível 1 | Prólogo"
+    heroi.progresso["capitulo"] = 1
+    save.salvar_jogo(heroi, "bosque", slot=1)
+    assert save.descrever_slot(1) == "Ana | Nível 1 | Capítulo 1"
+    arquivo_save.with_name("savegame_2.json").write_text("{quebrado", encoding="utf-8")
+    assert save.descrever_slot(2) == "Arquivo corrompido"

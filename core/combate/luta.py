@@ -137,19 +137,19 @@ class _Luta:
         ui.mostrar()
         ui.cabecalho(f"TURNO {turno}")
         ui.mostrar(
-            f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP | "
-            f"{heroi.mana}/{heroi.mana_maxima} MP{_txt_status(heroi)}"
+            f" {heroi.nome}: {ui.cor_vida(heroi.vida, heroi.vida_maxima)} HP | "
+            f"{ui.cor(f'{heroi.mana}/{heroi.mana_maxima}', 'magia')} MP{_txt_status(heroi)}"
         )
         extras = f"{_txt_status(inimigo)}{_txt_ativos(inimigo)}"
         if inimigo.analisado:
-            ui.mostrar(f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP{extras}")
+            ui.mostrar(f" {inimigo.nome}: {ui.cor_vida(inimigo.vida, inimigo.vida_maxima)} HP{extras}")
             ui.mostrar(f" {_txt_fraquezas(inimigo)}")
         else:
             ui.mostrar(f" {inimigo.nome_exibido()}: ???/??? HP{extras}")
         ui.separador()
-        ui.mostrar(f" > {intencao['intencao']}")
+        ui.mostrar(ui.cor(f" > {intencao['intencao']}", "perigo"))
         for aviso in avisos_do_turno(inimigo, turno):
-            ui.mostrar(f" > {aviso}")
+            ui.mostrar(ui.cor(f" > {aviso}", "aviso"))
 
     def _desfecho(self):
         if not self.heroi.esta_vivo():
@@ -368,7 +368,7 @@ def _com_arma(heroi):
 
 
 def _txt_critico(critico):
-    return " CRÍTICO!" if critico else ""
+    return ui.cor(" CRÍTICO!", "aviso") if critico else ""
 
 
 def _txt_afinidade(alvo, elemento):

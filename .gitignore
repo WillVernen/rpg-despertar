@@ -9,3 +9,5 @@ env/
 savegame.json
 .pytest_cache/
 .ruff_cache/
+savegame_*.json
+opcoes.json
