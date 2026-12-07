@@ -14,7 +14,7 @@ from core.narrativa import obter_fragmento
 from core.save import salvar_jogo
 
 XP_FOGUEIRA = 75
-COBRE_CACADOR = 30
+OURO_CACADOR = 30
 POCOES_DO_BAU = 2
 
 BILHETE = [
@@ -128,9 +128,9 @@ def _cacador(heroi):
     inimigo, destino = _combater(heroi, "cacador_corrompido", "cacador_resolvido")
     if destino:
         return destino
-    heroi.adicionar_dinheiro(COBRE_CACADOR)
+    heroi.adicionar_dinheiro(OURO_CACADOR)
     pocoes = heroi.adicionar_item("pocao_cura")
-    achado = f"[{COBRE_CACADOR} Peças de Cobre]"
+    achado = f"[{OURO_CACADOR} Peças de Ouro]"
     if pocoes:
         achado += f" e [1 {itens.nome('pocao_cura')}]"
     ui.narrar(f"Na bolsa do caçador você encontra {achado}.")
@@ -226,23 +226,3 @@ def _examinar_adaga(heroi):
     if not obter_fragmento(heroi, "adaga_elara"):
         ui.pausar()
 
-
-def cena_ponte(heroi):
-    """Provisória: a Ponte da Península (§1.5) ainda não foi implementada."""
-    while True:
-        ui.limpar()
-        ui.cabecalho("A PONTE DA PENÍNSULA")
-        ui.mostrar("[Fim do conteúdo atual: a Ponte chega na próxima atualização.]")
-        escolha = ui.escolher(
-            None,
-            {
-                "1": "Voltar à fogueira",
-                "2": "Menu do Personagem",
-                "3": "Encerrar a jornada por aqui",
-            },
-        )
-        if escolha == "1":
-            return "fogueira_elara"
-        if escolha == "3":
-            return "fim_de_jogo"
-        menu_personagem_livre(heroi, "ponte")

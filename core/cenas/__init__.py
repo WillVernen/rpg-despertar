@@ -13,7 +13,8 @@ from core.cenas.floresta import (
     cena_trilha_lobos,
 )
 from core.cenas.cabana import cena_cabana
-from core.cenas.bosque import cena_bosque, cena_fogueira_elara, cena_ponte
+from core.cenas.bosque import cena_bosque, cena_fogueira_elara
+from core.cenas.ponte import cena_ponte, cena_fim_capitulo_1
 
 CENAS = {
     "bifurcacao": cena_bifurcacao,
@@ -29,6 +30,7 @@ CENAS = {
     "bosque": cena_bosque,
     "fogueira_elara": cena_fogueira_elara,
     "ponte": cena_ponte,
+    "fim_capitulo_1": cena_fim_capitulo_1,
 }
 
 CHECKPOINTS = set(CENAS)

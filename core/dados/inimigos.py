@@ -6,7 +6,7 @@ Cada ação de inimigo:
     multiplicador   sobre o ataque do inimigo (padrão 1.0)
     ignorar_defesa  opcional; o golpe atravessa a armadura
     intencao        texto mostrado no turno ANTERIOR ao golpe (o jogador pode reagir)
-    golpe           completa "O(A) <inimigo> ..." quando a ação acontece
+    golpe           completa "<O inimigo> ..." quando a ação acontece
     status          opcional: {"id", "turnos", "chance"} aplicado no herói (Defender evita)
     roubar          opcional: lista de item_ids, em ordem de preferência; leva o primeiro
                     que o herói possuir (equipado ou no inventário). Defender evita.
@@ -15,7 +15,7 @@ Cada ação de inimigo:
 `afinidades` multiplica o dano recebido por elemento ("fisico", "fogo", "sombra"):
 > 1 é fraqueza, < 1 é resistência, ausente vale 1. "Analisar" revela.
 
-Opcionais da luta (ver core/combate.py):
+Opcionais da luta (ver core/combate/roteiro.py):
     eventos         [{"id", "texto", gatilho, "aviso"?, "efeito"?}] com gatilho
                     "a_cada": N (turnos N, 2N, ...), "turno": N (uma vez) ou
                     "vida_abaixo": fração (uma vez, vida do inimigo). `aviso` aparece
@@ -25,6 +25,10 @@ Opcionais da luta (ver core/combate.py):
                     valem se a flag estiver em `heroi.progresso` ao começar a luta.
     foge_com        fração da vida (ex.: 0.5) em que o inimigo foge; a luta termina
                     em "inimigo_fugiu". `msg_fuga` narra a fuga.
+
+Texto: `genero` ("masculino" padrão; "feminino" faz "a Aberração", "atordoada"),
+`nome_proprio` (pessoa: sem artigo, "Heitor ataca") e `msg_entrada` (abre a luta
+no lugar de "<Um inimigo> surge das sombras...").
 """
 
 from core.entidades import Inimigo
@@ -67,6 +71,7 @@ INIMIGOS = {
     },
     "aberracao_lodo": {
         "nome": "Aberração do Lodo",
+        "genero": "feminino",
         "level": 2,
         "vida_maxima": 75,
         "ataque_base": 12,
@@ -184,6 +189,8 @@ INIMIGOS = {
         "xp_recompensa": 180,
         "msg_derrota": "Bastião desaba. Antes de virar cinza, os olhos dele clareiam por um segundo.",
         "nome_conhecido": True,
+        "nome_proprio": True,
+        "msg_entrada": "Bastião, o Oco, avança sem olhar onde pisa. Não há mais ninguém ali dentro.",
         "afinidades": {"fogo": 1.25, "sombra": 0.5},
         "acoes": [
             {
@@ -219,6 +226,8 @@ INIMIGOS = {
         "xp_recompensa": 300,
         "msg_derrota": "Heitor cai de joelhos. A lanterna rola pela ponte e o fogo negro se apaga.",
         "nome_conhecido": True,
+        "nome_proprio": True,
+        "msg_entrada": "Heitor ergue a alabarda. Dentro da lanterna, o fogo fica negro.",
         "afinidades": {"sombra": 0.5},
         "acoes": [
             {

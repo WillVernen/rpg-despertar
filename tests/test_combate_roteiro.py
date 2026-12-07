@@ -47,7 +47,7 @@ def colecionador(**extras):
 
 
 def _lutar(heroi, inimigo, entradas, monkeypatch):
-    monkeypatch.setattr(combate.time, "sleep", lambda _s: None)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
     saida = []
     fila = iter(entradas)
     ui.configurar_io(entrada=lambda _p="": next(fila), saida=saida.append)

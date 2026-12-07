@@ -36,7 +36,7 @@ Espada Curta de Ferro. Diário: Cobaia #402, Soro do Esquecimento, "ativem as So
 ### §1.1 Início da Floresta (hub) ✅ *(ajustes ✏️)*
 - **Fogo de Acampamento:** descansar e salvar ✅.
 - **O Colecionador** ✅. ✏️ Estoque ampliado (Poção de Mana + 1 armadura média; preços na tarefa de balanço).
-- 🔀 **Dilema do Anel** (só se 🚩`anel_obtido`). Ao comprar o anel por 2 PO, ele entrega uma **Ficha de Cobre com um olho gravado**: *"Um recibo. Volte e eu lhe faço um preço especial... hehehe."* A ficha é como as Sombras rastreiam o herói. 🚩`anel_vendido`
+- 🔀 **Dilema do Anel** (só se 🚩`anel_obtido`). Ao comprar o anel por 200 PO, ele entrega uma **Ficha de Cobre com um olho gravado**: *"Um recibo. Volte e eu lhe faço um preço especial... hehehe."* A ficha é como as Sombras rastreiam o herói. 🚩`anel_vendido`
 - ✏️ Depois que o herói sai da cabana (§1.3), o Colecionador **desaparece** do hub. Só resta o pano vazio e uma pena de corvo. Não é possível vender o anel depois disso.
 
 ### §1.2 Trilha — A Patrulha ✅
@@ -58,7 +58,7 @@ Opção de descartar a ficha (é tarde demais, mas o gesto importa). 🚩`sombra
 |---|---|---|
 | "Que lugar era aquele?" | O **Santuário Cinzento**. Prisão e laboratório. "Lá eles tiram de você o que dói. E depois tiram o resto." | lore |
 | "Quem é Elara?" | Pesquisadora-chefe. Sabotou a instalação para te soltar antes da limpeza terminar. "Não sei o que ela ganha com isso." | lore + 1ª pista sobre Elara |
-| "Você me conhece?" | Com anel: reconhece o sinete dos **Vigilantes do Farol**; "você era da cúpula". Sem anel: "Seu rosto... não. Impossível." Anel vendido: "Ele tinha um anel igual ao seu dedo... era seu?" | revela os Vigilantes |
+| "Você me conhece?" | Com anel: reconhece o sinete dos **Vigilantes do Farol**; "você era da cúpula". Sem anel: "Seu rosto... não. Impossível." Anel vendido: "Você tinha um anel nesse dedo... não tinha?" | revela os Vigilantes |
 | "Você tem família?" | "Uma filha. **Nina**. Ela tinha os olhos da mãe..." (ele sorri pela única vez) | 🚩`nome_nina` (vital no Cap. 2) |
 Ele também menciona o **Arconte** em qualquer resposta sobre o Santuário: "O Arconte nunca deixa ninguém ir embora."
 

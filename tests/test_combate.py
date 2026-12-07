@@ -131,7 +131,7 @@ def test_acao_pode_ignorar_defesa():
 
 
 def test_combate_mostra_intencao_antes_do_golpe(monkeypatch):
-    monkeypatch.setattr(combate.time, "sleep", lambda _s: None)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
     saida = []
     entradas = iter(["1"] * 50)
     ui.configurar_io(entrada=lambda _p="": next(entradas), saida=saida.append)
@@ -257,7 +257,7 @@ def test_salto_do_lobo_faz_sangrar_e_defender_evita():
 
 
 def _lutar_com_entradas(heroi, inimigo, entradas, monkeypatch):
-    monkeypatch.setattr(combate.time, "sleep", lambda _s: None)
+    monkeypatch.setattr("time.sleep", lambda _s: None)
     saida = []
     fila = iter(entradas)
     ui.configurar_io(entrada=lambda _p="": next(fila), saida=saida.append)
@@ -297,3 +297,44 @@ def test_simulador_roda_sem_interacao():
     venceu, turnos = simular.simular_combate(heroi, alvo(vida=30), rng=random.Random(0))
     assert venceu
     assert turnos >= 1
+
+
+# --- nome do inimigo com artigo e gênero ---
+
+
+def test_inimigo_desconhecido_e_uma_figura_sombria():
+    esqueleto = criar_inimigo("esqueleto")
+    assert esqueleto.chamado("um", maiuscula=True) == "Uma Figura Sombria"
+    assert esqueleto.flexao("atordoado", "atordoada") == "atordoada"
+    esqueleto.analisado = True
+    assert esqueleto.chamado() == "o Esqueleto"
+    assert esqueleto.chamado("no") == "no Esqueleto"
+    assert esqueleto.flexao("atordoado", "atordoada") == "atordoado"
+
+
+def test_artigo_concorda_com_o_genero_do_nome():
+    lodo = criar_inimigo("aberracao_lodo")
+    lodo.analisado = True
+    assert lodo.chamado("o", maiuscula=True) == "A Aberração do Lodo"
+    assert lodo.chamado("um") == "uma Aberração do Lodo"
+    assert lodo.chamado("no") == "na Aberração do Lodo"
+
+
+def test_nome_proprio_nao_leva_artigo():
+    heitor = criar_inimigo("heitor")
+    assert heitor.chamado("um", maiuscula=True) == "Heitor Cinzalume"
+    assert heitor.chamado("no") == "em Heitor Cinzalume"
+
+
+def test_abertura_do_combate_sem_o_a_generico(monkeypatch):
+    lobo = criar_inimigo("lobo_corrompido")
+    lobo.vida = 1
+    _, texto = _lutar_com_entradas(Jogador("H"), lobo, ["1"], monkeypatch)
+    assert "Um Lobo Corrompido surge das sombras" in texto
+    assert "(A)" not in texto and "(a)" not in texto
+
+    oco = criar_inimigo("bastiao_oco")
+    oco.vida = 1
+    _, texto = _lutar_com_entradas(Jogador("H"), oco, ["1"], monkeypatch)
+    assert texto.count(oco.msg_entrada) == 1
+    assert "Um Bastião" not in texto and "(A)" not in texto

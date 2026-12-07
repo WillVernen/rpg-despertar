@@ -53,7 +53,7 @@ class Jogador(Personagem):
 
         self.inventario = {}  # {item_id: quantidade}
         self.equipamento = {slot: None for slot in itens.SLOTS}  # {slot: item_id}
-        self.dinheiro = 0  # em peças de cobre
+        self.dinheiro = 0  # em Peças de Ouro
         self.progresso = {}
 
         self.xp = 0
@@ -129,15 +129,15 @@ class Jogador(Personagem):
         """Atributo das magias e curas: metade da mana máxima."""
         return self.mana_maxima // 2
 
-    # --- dinheiro (em cobre) ---
+    # --- dinheiro (em Peças de Ouro) ---
 
-    def adicionar_dinheiro(self, cobre):
-        self.dinheiro += cobre
+    def adicionar_dinheiro(self, valor):
+        self.dinheiro += valor
 
-    def gastar_dinheiro(self, cobre):
-        if self.dinheiro < cobre:
+    def gastar_dinheiro(self, valor):
+        if self.dinheiro < valor:
             return False
-        self.dinheiro -= cobre
+        self.dinheiro -= valor
         return True
 
     # --- inventário ---
@@ -264,6 +264,7 @@ class Jogador(Personagem):
 
 # --- conversão de formatos antigos do save (lista de dicts, moedas separadas, nomes) ---
 
+# As 4 moedas da v1 viram o valor único de hoje (1 cobre antigo = 1 PO).
 _VALOR_MOEDA_V1 = {"cobre": 1, "prata": 10, "ouro": 100, "platina": 1000}
 
 
@@ -315,6 +316,9 @@ def _migrar_habilidades(lista):
     return ids
 
 
+ARTIGOS = {"o": ("o", "a"), "um": ("um", "uma"), "no": ("no", "na")}
+
+
 class Inimigo(Personagem):
     def __init__(
         self,
@@ -332,6 +336,9 @@ class Inimigo(Personagem):
         modificadores=None,
         foge_com=None,
         msg_fuga="A criatura recua e desaparece antes que você a alcance.",
+        genero="masculino",
+        nome_proprio=False,
+        msg_entrada=None,
     ):
         super().__init__(nome, level, vida_maxima, ataque_base, defesa_base)
         self.acoes = list(acoes or [])
@@ -344,6 +351,9 @@ class Inimigo(Personagem):
         self.xp_recompensa = xp_recompensa
         self.msg_derrota = msg_derrota
         self.nome_conhecido = nome_conhecido
+        self.genero = genero  # do nome ("feminino" para "a Aberração")
+        self.nome_proprio = nome_proprio  # nome de pessoa: sem artigo ("Heitor")
+        self.msg_entrada = msg_entrada  # abre a luta no lugar de "<um X> surge das sombras..."
         # estado da luta
         self.bonus = {}  # {"ataque"|"defesa": valor} vindo dos modificadores ativos
         self.ativos = []  # nomes dos modificadores ativos ("Em Guarda")
@@ -360,6 +370,25 @@ class Inimigo(Personagem):
         return self.defesa_base + self.bonus.get("defesa", 0)
 
     def nome_exibido(self):
+        return self._exibicao()[0]
+
+    def _exibicao(self):
+        """(nome, gênero, nome_proprio) do que o herói vê: antes de Analisar, uma Figura Sombria."""
         if self.analisado or self.nome_conhecido:
-            return self.nome
-        return "Figura Sombria"
+            return self.nome, self.genero, self.nome_proprio
+        return "Figura Sombria", "feminino", False
+
+    def chamado(self, forma="o", maiuscula=False):
+        """Nome com artigo concordando em gênero. `forma`: "o" (o/a), "um" (um/uma) ou
+        "no" (no/na). Nomes próprios não levam artigo ("Heitor", "em Heitor")."""
+        nome, genero, proprio = self._exibicao()
+        if proprio:
+            texto = f"em {nome}" if forma == "no" else nome
+        else:
+            artigo = ARTIGOS[forma][genero == "feminino"]
+            texto = f"{artigo} {nome}"
+        return texto[0].upper() + texto[1:] if maiuscula else texto
+
+    def flexao(self, masculino, feminino):
+        """Palavra que concorda com o nome exibido (ex.: atordoado/atordoada)."""
+        return feminino if self._exibicao()[1] == "feminino" else masculino

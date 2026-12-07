@@ -11,7 +11,7 @@ Tipos:
                       aparece) quando a flag existir em `heroi.progresso`.
     "chave", "misterio", "material"
 
-`preco`/`preco_venda` em peças de cobre. `pilha_max` (opcional) limita a pilha
+`preco`/`preco_venda` em Peças de Ouro (PO). `pilha_max` (opcional) limita a pilha
 no inventário; sem o campo, vale PILHA_PADRAO.
 """
 

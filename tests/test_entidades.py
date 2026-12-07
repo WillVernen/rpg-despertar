@@ -90,27 +90,24 @@ def test_ganhar_xp_varios_niveis_de_uma_vez(heroi):
     assert heroi.pontos_habilidade == 2
 
 
-# --- dinheiro (inteiro em cobre) ---
+# --- dinheiro (inteiro em Peças de Ouro) ---
 
 
 def test_adicionar_e_gastar_dinheiro(heroi):
-    heroi.adicionar_dinheiro(1 * moedas.PO + 5)
-    assert heroi.gastar_dinheiro(3 * moedas.PP)
+    heroi.adicionar_dinheiro(105)
+    assert heroi.gastar_dinheiro(30)
     assert heroi.dinheiro == 75
 
 
 def test_gastar_dinheiro_insuficiente_nao_altera(heroi):
     heroi.adicionar_dinheiro(90)
-    assert not heroi.gastar_dinheiro(moedas.PO)
+    assert not heroi.gastar_dinheiro(100)
     assert heroi.dinheiro == 90
 
 
-@pytest.mark.parametrize(
-    "cobre, texto",
-    [(0, "0 PC"), (5, "5 PC"), (40, "4 PP"), (215, "2 PO, 1 PP, 5 PC"), (1200, "12 PO")],
-)
-def test_formatar_moedas(cobre, texto):
-    assert moedas.formatar(cobre) == texto
+@pytest.mark.parametrize("valor, texto", [(0, "0 PO"), (5, "5 PO"), (215, "215 PO")])
+def test_formatar_moedas(valor, texto):
+    assert moedas.formatar(valor) == texto
 
 
 # --- inventário {id: qtd} ---

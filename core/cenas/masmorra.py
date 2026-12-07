@@ -1,7 +1,7 @@
 import time
 
 from core import ui
-from core.dados import itens, moedas
+from core.dados import itens
 from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
 from core.narrativa import obter_fragmento
@@ -51,12 +51,12 @@ def cena_bifurcacao(heroi):
             time.sleep(1)
             ui.narrar("O Farol... A mesma palavra do bilhete de Elara. Quem construiu isso?")
             ui.narrar("Ao tocar na miniatura do farol, você ouve um leve 'click'. Um compartimento oculto se abre na base.")
-            ui.narrar("Lá dentro, você encontra um Anel com Emblema Apagado e 5 Peças de Prata (PP)!")
+            ui.narrar("Lá dentro, você encontra um Anel com Emblema Apagado e 50 Peças de Ouro!")
             ui.narrar("O emblema é um corvo gasto, quase ilegível.")
 
             # Adiciona os itens e atualiza o progresso para a opção sumir do menu
             heroi.adicionar_item("anel_emblema_apagado")
-            heroi.adicionar_dinheiro(5 * moedas.PP)
+            heroi.adicionar_dinheiro(50)
             heroi.progresso["estatua_vasculhada"] = True
             heroi.progresso["anel_obtido"] = True
 
@@ -205,7 +205,7 @@ def cena_salao_alagado(heroi):
             ui.narrar("A abominação solta um guincho estridente e se dissolve em uma poça de lama escura.")
             time.sleep(1)
             ui.narrar("\nNo meio dos restos da criatura, algo brilha com uma luz azul intensa.")
-            ui.narrar("Você se abaixa e recolhe um [Olho de Safira] e [20 Peças de Cobre].")
+            ui.narrar("Você se abaixa e recolhe um [Olho de Safira] e [20 Peças de Ouro].")
 
             heroi.adicionar_item("olho_safira")
             heroi.adicionar_dinheiro(20)

@@ -60,7 +60,7 @@
 - [x] **6.1** Ajustes do Prólogo e do hub (§P ✏️, §1.1 ✏️): **escolha de gênero** e revisão dos textos com gênero fixo, fragmentos #1 e #2, Ficha de Cobre, título do Capítulo 1, desaparecimento do Colecionador.
 - [x] **6.2** Cabana de Bastião (§1.3). Ao sair, marcar `progresso["cabana_concluida"]` (faz o Colecionador sumir).
 - [x] **6.3** Bosque dos Sussurros (§1.4).
-- [ ] **6.4** Ponte: Arconte + Heitor + fim do capítulo (§1.5).
+- [x] **6.4** Ponte: Arconte + Heitor + fim do capítulo (§1.5).
 
 ## Fase 7 — Polimento e distribuição
 - [ ] **7.1 [S]** Cores ANSI (ou `rich`), arte ASCII nos momentos-chave, tela de opções, 3 slots de save, créditos.
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** Fases 3, 4 e 5 concluídas; 6.1 a 6.3 feitas (próxima: 6.4, substitui a `cena_ponte` provisória de `bosque.py`) · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026
+**Estado atual:** Fases 3, 4, 5 e 6 concluídas: Capítulo 1 jogável até o fim (`fim_capitulo_1` provisória até o Cap. 2; próxima: 7.1) · moeda única (PO) · `core/combate/` dividido em `regras`/`roteiro`/`luta` · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026

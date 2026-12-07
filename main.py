@@ -65,12 +65,12 @@ def iniciar_jogo():
                 ui.narrar(
                     "Você também encontra uma pequena bolsa de couro surrada presa à cintura do que sobrou da criatura."
                 )
-                ui.narrar("Dentro dela, algumas peças de cobre tilintam.")
+                ui.narrar("Dentro dela, algumas moedas tilintam.")
 
                 heroi.adicionar_item("pocao_cura")
                 heroi.adicionar_dinheiro(15)
 
-                ui.mostrar("\nVocê adquiriu [1 Poção de Cura] e [15 Peças de Cobre]!")
+                ui.mostrar("\nVocê adquiriu [1 Poção de Cura] e [15 Peças de Ouro]!")
 
                 mensagens_xp = heroi.ganhar_xp(esqueleto.xp_recompensa)
                 for msg in mensagens_xp:

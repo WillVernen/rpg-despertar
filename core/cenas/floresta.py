@@ -250,7 +250,7 @@ def resolver_vitoria_lobo(heroi, inimigo_derrotado):
     ui.limpar()
     ui.narrar("A fera demoníaca cai inerte no chão, dissipando uma fumaça negra.")
     time.sleep(1)
-    ui.narrar("\nVasculhando os restos mortais, você encontra [1 Dente de Lobo] e [10 Peças de Cobre].")
+    ui.narrar("\nVasculhando os restos mortais, você encontra [1 Dente de Lobo] e [10 Peças de Ouro].")
 
     heroi.adicionar_item("dente_lobo")
     heroi.adicionar_dinheiro(10)

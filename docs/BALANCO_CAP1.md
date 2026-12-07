@@ -22,22 +22,24 @@
 
 | § | Encontro | Nível do inimigo | XP | Dinheiro e itens | XP acumulado | Nível do herói na luta |
 |---|---|---|---|---|---|---|
-| P.1 | Esqueleto (tutorial) | 1 | 50 | 15 PC, 1 Poção de Cura | 50 | 1 |
-| P.2 | Estátua do corvo (opcional) | — | — | Anel, 50 PC | — | — |
+| P.1 | Esqueleto (tutorial) | 1 | 50 | 15 PO, 1 Poção de Cura | 50 | 1 |
+| P.2 | Estátua do corvo (opcional) | — | — | Anel, 50 PO | — | — |
 | P.3 | Alojamento | — | — | Espada Curta de Ferro (+15) | — | — |
-| P.5 | Aberração do Lodo | 2 | 70 | 20 PC, Olho de Safira | 120 → **nível 2** | 1 |
-| 1.2 | Lobo Corrompido (furtividade = 0 XP e sem loot) | 2 | 40 | 10 PC, Dente de Lobo | 120–160 | 2 |
+| P.5 | Aberração do Lodo | 2 | 70 | 20 PO, Olho de Safira | 120 → **nível 2** | 1 |
+| 1.2 | Lobo Corrompido (furtividade = 0 XP e sem loot) | 2 | 40 | 10 PO, Dente de Lobo | 120–160 | 2 |
 | 1.3 | **Marco:** sair da Cabana (qualquer destino) | — | 130 | Chave de Ferro + recompensa do destino (§4) | 250–290 → **nível 3** | — |
 | 1.4 | Espectro da Névoa | 3 | 150 | nada (é uma memória) | 400–440 | 3 |
-| 1.4 | Caçador Corrompido (não ocorre com o Mapa) | 3 | 110 | 30 PC, 1 Poção de Cura | 510–550 → **nível 4** | 3 |
+| 1.4 | Caçador Corrompido (não ocorre com o Mapa) | 3 | 110 | 30 PO, 1 Poção de Cura | 510–550 → **nível 4** | 3 |
 | 1.4 | Bastião, o Oco (só se abandonado) | 4 | 180 | Couraça do Guarda | 690–730 | 4 |
 | 1.4 | **Marco:** fogueira de Elara (descanso + save) | — | 75 | 1 Poção de Cura (deixada por Elara) | ver abaixo | — |
-| 1.5 | **Heitor Cinzalume** (chefe) | 4 | 300 | 60 PC, Chave da Base do Farol, Espada Longa de Aço (+22) | 775–1105 | **4** |
+| 1.5 | **Heitor Cinzalume** (chefe) | 4 | 300 | 60 PO, Chave da Base do Farol, Espada Longa de Aço (+22) | 775–1105 | **4** |
 
 XP ao chegar na fogueira, por destino: misericórdia 475–515 (sobe para o 4 aqui) · poção 585–625 · abandonado 765–805.
 PH no Heitor: 3 (dá para um nível 1 + um nível 2 do mesmo ramo).
 
 ## 3. Dinheiro e o Colecionador
+
+Moeda única: Peças de Ouro (PO).
 
 O Colecionador some quando o herói sai da cabana (§1.1). Todo dinheiro ganho depois disso só serve no Capítulo 2.
 
@@ -45,28 +47,28 @@ O Colecionador some quando o herói sai da cabana (§1.1). Todo dinheiro ganho d
 
 | Estado do anel | Dinheiro | Compra de referência (usada na validação) |
 |---|---|---|
-| Sem anel (não vasculhou a estátua) | 35–45 PC | 2 Poções de Cura |
-| Guardou o anel | 85–95 PC | Broquel + 2 Poções de Cura |
-| Vendeu o anel (+2 PO) | 285–295 PC | Gibão + 4 Poções de Cura + 2 Poções de Mana |
+| Sem anel (não vasculhou a estátua) | 35–45 PO | 2 Poções de Cura |
+| Guardou o anel | 85–95 PO | Broquel + 2 Poções de Cura |
+| Vendeu o anel (+200 PO) | 285–295 PO | Gibão + 4 Poções de Cura + 2 Poções de Mana |
 
 **Estoque** (limite por jogo; precisa de contador em `progresso`, novo na 6.1):
 
 | Item | Preço | Estoque | Efeito |
 |---|---|---|---|
-| Poção de Cura | 20 PC | 4 | +50 HP |
-| Poção de Mana | 25 PC | 3 | +30 MP |
-| Broquel de Madeira | 40 PC | 1 | Armadura, Defesa +2 |
-| Gibão de Couro Batido (`gibao_couro`) | 1 PO, 5 PP | 1 | Armadura, Defesa +4 |
-| *(compra)* Anel com Emblema Apagado | paga 2 PO | — | entrega a Ficha de Cobre (`ficha_cobre`) |
+| Poção de Cura | 20 PO | 4 | +50 HP |
+| Poção de Mana | 25 PO | 3 | +30 MP |
+| Broquel de Madeira | 40 PO | 1 | Armadura, Defesa +2 |
+| Gibão de Couro Batido (`gibao_couro`) | 150 PO | 1 | Armadura, Defesa +4 |
+| *(compra)* Anel com Emblema Apagado | paga 200 PO | — | entrega a Ficha de Cobre (`ficha_cobre`) |
 
 O Gibão só cabe no bolso de quem vendeu o anel. Esse é o dilema: armadura e poções agora contra Heitor **Em Guarda** depois.
 
 ## 4. Os 3 estados do anel × 3 destinos de Bastião
 
 **Anel**
-- **Sem anel:** sem bônus e 50 PC a menos.
+- **Sem anel:** sem bônus e 50 PO a menos.
 - **Guardou:** decisão de balanço: na cabana, Bastião reconhece o sinete e o corvo "aquece" (🚩`anel_revelado`, Defesa +3 no acessório). Acontece na abertura da cena, não depende de qual pergunta o jogador escolher, para o bônus não ficar escondido atrás de uma escolha de diálogo.
-- **Vendido:** +200 PC, Ficha de Cobre, 🚩`sombras_alertadas` → Heitor ganha **Em Guarda** (+4 Ataque).
+- **Vendido:** +200 PO, Ficha de Cobre, 🚩`sombras_alertadas` → Heitor ganha **Em Guarda** (+4 Ataque).
 
 **Bastião**
 - **Misericórdia:** Amuleto do Vigia (`amuleto_vigia`, acessório, MP +10) + baú do Mapa com 2 Poções de Mana; evita o Caçador. O amuleto disputa o slot com o anel: magia prefere o amuleto, lâmina prefere o anel.
@@ -122,4 +124,4 @@ Builds: **nenhuma** (só ataque), **lâmina** (Golpe Pesado → Corte Profundo) 
 - **6.1:** estoque limitado e Gibão no Colecionador; preços acima. Furtividade no lobo continua sem XP.
 - **6.2:** marco de 130 XP; `anel_revelado` na abertura; opção da poção só com Poção de Cura no inventário; 1 Óleo Solar; Amuleto + Mapa.
 - **6.3:** marco de 75 XP e Poção de Cura na fogueira; loot do Caçador; Mapa evita o Caçador; Couraça após o Oco.
-- **6.4:** recompensas do Heitor (60 PC, chave, Espada Longa). Ao mudar status, rode `tools/cenarios_cap1.py` de novo.
+- **6.4:** ✅ recompensas do Heitor (60 PO, chave, Espada Longa). Ao mudar status, rode `tools/cenarios_cap1.py` de novo.

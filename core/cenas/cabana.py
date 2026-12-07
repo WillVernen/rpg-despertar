@@ -102,7 +102,7 @@ def _perguntas(heroi):
 
     def me_conhece(h):
         if h.progresso.get("anel_vendido"):
-            return '"Ele tinha um anel igual ao seu dedo... era seu?"'
+            return '"Você tinha um anel nesse dedo... não tinha?"'
         if h.possui(ANEL):
             return [
                 '"Esse sinete... é dos Vigilantes do Farol."',
