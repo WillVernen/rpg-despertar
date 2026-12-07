@@ -64,6 +64,35 @@ ITENS = {
         "bonus": {"defesa": 2},
         "preco": 40,
     },
+    "gibao_couro": {
+        "nome": "Gibão de Couro Batido",
+        "tipo": "equipamento",
+        "slot": "armadura",
+        "bonus": {"defesa": 4},
+        "preco": 150,
+    },
+    "couraca_guarda": {
+        "nome": "Couraça do Guarda",
+        "tipo": "equipamento",
+        "slot": "armadura",
+        "bonus": {"defesa": 6},
+    },
+    "amuleto_vigia": {
+        "nome": "Amuleto do Vigia",
+        "tipo": "equipamento",
+        "slot": "acessorio",
+        "bonus": {"mana_maxima": 10},
+    },
+    "espada_longa_aco": {
+        "nome": "Espada Longa de Aço",
+        "tipo": "equipamento",
+        "slot": "arma",
+        "bonus": {"ataque": 22},
+    },
+    "ficha_cobre": {"nome": "Ficha de Cobre", "tipo": "misterio", "pilha_max": 1},
+    "chave_ferro": {"nome": "Chave de Ferro", "tipo": "chave", "pilha_max": 1},
+    "mapa_bosque": {"nome": "Mapa do Bosque", "tipo": "chave", "pilha_max": 1},
+    "chave_base_farol": {"nome": "Chave da Base do Farol", "tipo": "chave", "pilha_max": 1},
 }
 
 

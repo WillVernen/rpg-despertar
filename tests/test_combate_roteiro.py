@@ -226,3 +226,39 @@ def test_simulador_usa_eventos_flags_itens_e_fuga():
     venceu, _ = simular.simular_combate(heroi, inimigo, rng=random.Random(0))
     assert venceu and combate.inimigo_foge(inimigo)
     assert not heroi.tem_item("oleo_solar")
+
+
+def test_simulador_usa_habilidade_que_rende_mais_e_pocao_de_mana():
+    from core.dados.inimigos import criar_inimigo
+    from tools import simular
+
+    heroi = simular.criar_heroi(
+        level=3,
+        arma="espada_curta_ferro",
+        acessorio="amuleto_vigia",
+        habilidades=["chama_sombria"],
+        extras={"pocao_mana": 1},
+    )
+    assert heroi.equipado("acessorio") == "amuleto_vigia"
+    assert heroi.mana == heroi.mana_maxima == 80
+    espectro = criar_inimigo("espectro_nevoa")  # defesa alta, fraco a fogo
+    assert simular.escolher_acao(heroi, "atacar", inimigo=espectro) == "chama_sombria"
+    heroi.mana = 0
+    assert simular.escolher_acao(heroi, "atacar", inimigo=espectro) == "pocao_mana"
+    lobo = criar_inimigo("lobo_corrompido")  # defesa baixa: o ataque comum rende mais
+    heroi.mana = heroi.mana_maxima
+    heroi.habilidades = ["golpe_pesado"]
+    assert simular.escolher_acao(heroi, "atacar", inimigo=lobo) == "golpe_pesado"
+    heroi.habilidades = []
+    assert simular.escolher_acao(heroi, "atacar", inimigo=lobo) == "atacar"
+
+
+def test_cenarios_do_capitulo_1_rodam_os_9_casos():
+    from tools import cenarios_cap1
+
+    rng = random.Random(0)
+    for anel, dados in cenarios_cap1.ANEL.items():
+        assert cenarios_cap1.custo_compras(dados["compras"]) <= dados["dinheiro"], anel
+        for destino, bastiao in cenarios_cap1.BASTIAO.items():
+            _, resultado, *_ = cenarios_cap1.campanha(anel, destino, "chama", "reativa", rng)
+            assert set(resultado) <= set(bastiao["lutas"]) | {"heitor"}

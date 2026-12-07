@@ -51,7 +51,7 @@
 
 ## Fase 5 — Design narrativo (documentos)
 - [x] **5.1 [O]** `docs/BIBLIA.md` (verdade da história, personagens, finais, fragmentos) + `docs/ROTEIRO.md` (jogo completo cena a cena) + `docs/IDEIAS_SEQUENCIA.md`.
-- [ ] **5.2 [O]** `docs/BALANCO_CAP1.md`: tabela de encontros do Prólogo e do Cap. 1 com XP, ouro e nível esperado (Heitor = nível 4); estoque e preços do Colecionador; status dos inimigos novos. Validar os 9 cenários (3 estados do anel × 3 destinos de Bastião) com `simular.py`.
+- [x] **5.2 [O]** `docs/BALANCO_CAP1.md`: tabela de encontros do Prólogo e do Cap. 1 com XP, ouro e nível esperado (Heitor = nível 4); estoque e preços do Colecionador; status dos inimigos novos. Validar os 9 cenários (3 estados do anel × 3 destinos de Bastião) com `simular.py`.
   - Ler: `docs/ROTEIRO.md` §P e §1, `core/dados/*`
 
 ## Fase 6 — Conteúdo do Capítulo 1  *(1 sessão por item, sempre [S])*
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** Fases 3 e 4 concluídas · 5.1 concluída (próxima: 5.2) · Última atualização: 07/12/2026
+**Estado atual:** Fases 3, 4 e 5 concluídas (próxima: 6.1) · Balanço do Cap. 1 em `docs/BALANCO_CAP1.md`, validação com `tools/cenarios_cap1.py` · Última atualização: 07/12/2026
