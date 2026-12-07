@@ -6,7 +6,7 @@ from core.entidades import Jogador
 from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
 from core.utils import escrever_texto
-from core.exploracao import iniciar_exploracao
+from core.cenas import iniciar_exploracao
 from core.save import carregar_jogo, SaveCorrompidoError
 
 
