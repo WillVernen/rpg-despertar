@@ -3,6 +3,7 @@ import random
 from core import ui
 from core.dados import itens, moedas
 from core.dados.habilidades import HABILIDADES
+from core.dados.inimigos import ACAO_PADRAO
 
 ACOES_COMBATE = {
     "1": "Atacar",
@@ -51,6 +52,34 @@ def defender(heroi):
     return recuperada
 
 
+def acoes_do_inimigo(inimigo):
+    return getattr(inimigo, "acoes", None) or [ACAO_PADRAO]
+
+
+def escolher_acao_inimigo(inimigo, rng=random):
+    """Sorteia a próxima ação do inimigo pelos pesos."""
+    acoes = acoes_do_inimigo(inimigo)
+    sorteio = rng.random() * sum(acao["peso"] for acao in acoes)
+    for acao in acoes:
+        sorteio -= acao["peso"]
+        if sorteio < 0:
+            return acao
+    return acoes[-1]
+
+
+def executar_acao_inimigo(inimigo, heroi, acao, reducao=0.0, rng=random):
+    """Aplica a ação sorteada no herói. Devolve (dano_causado, critico)."""
+    valor = inimigo.calcular_ataque() * acao.get("multiplicador", 1.0)
+    return golpear(
+        inimigo,
+        heroi,
+        valor,
+        ignorar_defesa=acao.get("ignorar_defesa", False),
+        reducao=reducao,
+        rng=rng,
+    )
+
+
 def _txt_critico(critico):
     return " CRÍTICO!" if critico else ""
 
@@ -75,6 +104,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         )
 
     turno = 1
+    intencao = escolher_acao_inimigo(inimigo)
 
     while heroi.esta_vivo() and inimigo.esta_vivo():
         nome_inimigo_display = inimigo.nome_exibido()
@@ -89,6 +119,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         else:
             ui.mostrar(f" {nome_inimigo_display}: ???/??? HP")
         ui.separador()
+        ui.mostrar(f" > {intencao['intencao']}")
 
         escolha = ui.escolher(
             None,
@@ -243,15 +274,17 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
 
         if inimigo.esta_vivo() and turno_gasto:
             time.sleep(1)
-            dano_sofrido, critico = golpear(
-                inimigo, heroi, reducao=REDUCAO_DEFENDER if defendendo else 0.0
+            dano_sofrido, critico = executar_acao_inimigo(
+                inimigo, heroi, intencao, reducao=REDUCAO_DEFENDER if defendendo else 0.0
             )
+            texto = f"\nO(A) {nome_inimigo_display} {intencao['golpe']}"
             if defendendo:
-                texto = f"\nO(A) {nome_inimigo_display} avança, mas sua guarda absorve parte do golpe: {dano_sofrido} de dano."
+                texto += f", mas sua guarda absorve parte do impacto: {dano_sofrido} de dano."
             else:
-                texto = f"\nO(A) {nome_inimigo_display} avança e te atinge, causando {dano_sofrido} de dano!"
+                texto += f", causando {dano_sofrido} de dano!"
             ui.narrar(texto + _txt_critico(critico))
             time.sleep(1)
+            intencao = escolher_acao_inimigo(inimigo)
 
         if turno_gasto:
             turno += 1

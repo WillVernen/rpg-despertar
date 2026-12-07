@@ -1,6 +1,23 @@
-"""Catálogo de inimigos. `criar_inimigo(id)` devolve uma instância nova a cada luta."""
+"""
+Catálogo de inimigos. `criar_inimigo(id)` devolve uma instância nova a cada luta.
+
+Cada ação de inimigo:
+    peso            chance relativa de ser sorteada
+    multiplicador   sobre o ataque do inimigo (padrão 1.0)
+    ignorar_defesa  opcional; o golpe atravessa a armadura
+    intencao        texto mostrado no turno ANTERIOR ao golpe (o jogador pode reagir)
+    golpe           completa "O(A) <inimigo> ..." quando a ação acontece
+"""
 
 from core.entidades import Inimigo
+
+ACAO_PADRAO = {
+    "id": "ataque",
+    "peso": 1,
+    "multiplicador": 1.0,
+    "intencao": "A criatura te encara, pronta para atacar.",
+    "golpe": "avança e te atinge",
+}
 
 INIMIGOS = {
     "esqueleto": {
@@ -11,6 +28,22 @@ INIMIGOS = {
         "defesa_base": 0,
         "xp_recompensa": 50,
         "msg_derrota": "Com um último golpe, a criatura se desfaz em uma pilha de ossos.",
+        "acoes": [
+            {
+                "id": "pancada",
+                "peso": 4,
+                "multiplicador": 0.75,
+                "intencao": "A criatura ergue os braços ossudos e cambaleia na sua direção.",
+                "golpe": "golpeia você com os punhos ossudos",
+            },
+            {
+                "id": "investida",
+                "peso": 1,
+                "multiplicador": 2.2,
+                "intencao": "Ossos estalam: a criatura se encolhe e firma os pés, preparando uma investida pesada...",
+                "golpe": "se lança contra você com todo o peso do corpo",
+            },
+        ],
     },
     "aberracao_lodo": {
         "nome": "Aberração do Lodo",
@@ -20,6 +53,23 @@ INIMIGOS = {
         "defesa_base": 2,
         "xp_recompensa": 70,
         "msg_derrota": "A massa de ossos e lodo estremece e se desmancha em uma poça escura e fétida.",
+        "acoes": [
+            {
+                "id": "chicote",
+                "peso": 4,
+                "multiplicador": 0.8,
+                "intencao": "A massa de lodo se contorce, estendendo tentáculos viscosos.",
+                "golpe": "chicoteia você com um tentáculo de lodo",
+            },
+            {
+                "id": "jato_acido",
+                "peso": 1,
+                "multiplicador": 1.8,
+                "ignorar_defesa": True,
+                "intencao": "A criatura incha e borbulha; algo corrosivo sobe por dentro dela...",
+                "golpe": "vomita um jato de lodo ácido que atravessa sua proteção",
+            },
+        ],
     },
     "lobo_corrompido": {
         "nome": "Lobo Corrompido",
@@ -30,6 +80,22 @@ INIMIGOS = {
         "xp_recompensa": 40,
         "msg_derrota": "A fera solta um último ganido rouco e desaba sobre as folhas secas.",
         "nome_conhecido": True,
+        "acoes": [
+            {
+                "id": "mordida",
+                "peso": 4,
+                "multiplicador": 0.75,
+                "intencao": "O lobo rosna baixo e circula você, procurando uma abertura.",
+                "golpe": "avança e crava os dentes em você",
+            },
+            {
+                "id": "salto",
+                "peso": 1,
+                "multiplicador": 2.2,
+                "intencao": "O lobo se agacha, os músculos tensos, pronto para saltar...",
+                "golpe": "salta sobre você com as garras à frente",
+            },
+        ],
     },
 }
 

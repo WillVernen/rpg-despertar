@@ -2,7 +2,8 @@ import random
 
 import pytest
 
-from core import combate
+from core import combate, ui
+from core.dados.inimigos import ACAO_PADRAO, criar_inimigo
 from core.entidades import Inimigo, Jogador
 
 
@@ -81,6 +82,77 @@ def test_defender_recupera_mana_sem_passar_do_maximo():
     heroi.mana = heroi.mana_maxima - 2
     assert combate.defender(heroi) == 2
     assert heroi.mana == heroi.mana_maxima
+
+
+def test_inimigo_sem_acoes_usa_ataque_padrao():
+    assert combate.escolher_acao_inimigo(alvo(), RngFixo()) is ACAO_PADRAO
+
+
+@pytest.mark.parametrize("inimigo_id", ["lobo_corrompido", "esqueleto", "aberracao_lodo"])
+def test_inimigos_do_roteiro_tem_duas_acoes_completas(inimigo_id):
+    acoes = criar_inimigo(inimigo_id).acoes
+    assert len(acoes) == 2
+    for acao in acoes:
+        assert acao["peso"] > 0
+        assert acao["intencao"] and acao["golpe"]
+
+
+def test_escolha_de_acao_segue_os_pesos():
+    lobo = criar_inimigo("lobo_corrompido")
+    assert combate.escolher_acao_inimigo(lobo, RngFixo(sorte=0.0))["id"] == "mordida"
+    assert combate.escolher_acao_inimigo(lobo, RngFixo(sorte=0.99))["id"] == "salto"
+
+    rng = random.Random(7)
+    n = 8000
+    saltos = sum(combate.escolher_acao_inimigo(lobo, rng)["id"] == "salto" for _ in range(n))
+    assert abs(saltos / n - 0.20) < 0.02
+
+
+def test_acao_aplica_multiplicador_e_reducao():
+    inimigo = Inimigo("Bruto", 1, 50, 20, 0)
+    acao = {"peso": 1, "multiplicador": 1.5}
+    dano, _ = combate.executar_acao_inimigo(inimigo, Jogador("H"), acao, rng=RngFixo())
+    assert dano == 30
+    dano, _ = combate.executar_acao_inimigo(
+        inimigo, Jogador("H"), acao, reducao=combate.REDUCAO_DEFENDER, rng=RngFixo()
+    )
+    assert dano == 15
+
+
+def test_acao_pode_ignorar_defesa():
+    inimigo = Inimigo("Lodo", 1, 50, 20, 0)
+    heroi = Jogador("H")
+    heroi.equipar_armadura("broquel_madeira")
+    comum, _ = combate.executar_acao_inimigo(inimigo, heroi, {"peso": 1}, rng=RngFixo())
+    acido, _ = combate.executar_acao_inimigo(
+        inimigo, heroi, {"peso": 1, "ignorar_defesa": True}, rng=RngFixo()
+    )
+    assert comum < acido == 20
+
+
+def test_combate_mostra_intencao_antes_do_golpe(monkeypatch):
+    monkeypatch.setattr(combate.time, "sleep", lambda _s: None)
+    saida = []
+    entradas = iter(["1"] * 50)
+    ui.configurar_io(entrada=lambda _p="": next(entradas), saida=saida.append)
+    try:
+        lobo = criar_inimigo("lobo_corrompido")
+        lobo.vida = 1
+        assert combate.iniciar_combate(Jogador("H"), lobo) == "vitoria"
+    finally:
+        ui.configurar_io()
+    texto = "\n".join(saida)
+    assert any(acao["intencao"] in texto for acao in lobo.acoes)
+
+
+def test_simulador_estrategia_reativa_defende_na_intencao_perigosa():
+    from tools import simular
+
+    heroi = Jogador("H")
+    lobo = criar_inimigo("lobo_corrompido")
+    mordida, salto = lobo.acoes
+    assert simular.escolher_acao(heroi, "reativa", salto) == "defender"
+    assert simular.escolher_acao(heroi, "reativa", mordida) == "atacar"
 
 
 def test_simulador_roda_sem_interacao():

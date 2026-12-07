@@ -9,6 +9,8 @@ Uso (na raiz do projeto):
 Estratégias:
     atacar     ataca todo turno; bebe poção abaixo de 30% de HP (se tiver).
     defensiva  como "atacar", mas defende quando está abaixo de 50% de HP e sem poção.
+    reativa    como "atacar", mas defende quando a intenção telegrafada é perigosa
+               (multiplicador > 1 ou ignora defesa).
 """
 
 import argparse
@@ -18,7 +20,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from core.combate import REDUCAO_DEFENDER, defender, golpear  # noqa: E402
+from core.combate import (  # noqa: E402
+    REDUCAO_DEFENDER,
+    defender,
+    escolher_acao_inimigo,
+    executar_acao_inimigo,
+    golpear,
+)
 from core.dados.inimigos import INIMIGOS, criar_inimigo  # noqa: E402
 from core.entidades import Jogador  # noqa: E402
 
@@ -38,11 +46,17 @@ def criar_heroi(level=1, arma=None, armadura=None, pocoes=0):
     return heroi
 
 
-def escolher_acao(heroi, estrategia):
+def perigosa(intencao):
+    return intencao.get("multiplicador", 1.0) > 1 or intencao.get("ignorar_defesa", False)
+
+
+def escolher_acao(heroi, estrategia, intencao=None):
     fracao = heroi.vida / heroi.vida_maxima
     if fracao < 0.3 and heroi.pode_usar_item("pocao_cura"):
         return "pocao"
     if estrategia == "defensiva" and fracao < 0.5:
+        return "defender"
+    if estrategia == "reativa" and intencao and perigosa(intencao):
         return "defender"
     return "atacar"
 
@@ -50,9 +64,10 @@ def escolher_acao(heroi, estrategia):
 def simular_combate(heroi, inimigo, estrategia="atacar", rng=random):
     """Roda um combate inteiro. Devolve (venceu, turnos)."""
     turnos = 0
+    intencao = escolher_acao_inimigo(inimigo, rng)
     while heroi.esta_vivo() and inimigo.esta_vivo() and turnos < LIMITE_TURNOS:
         turnos += 1
-        acao = escolher_acao(heroi, estrategia)
+        acao = escolher_acao(heroi, estrategia, intencao)
         if acao == "pocao":
             heroi.usar_item("pocao_cura")
         elif acao == "defender":
@@ -62,7 +77,8 @@ def simular_combate(heroi, inimigo, estrategia="atacar", rng=random):
 
         if inimigo.esta_vivo():
             reducao = REDUCAO_DEFENDER if acao == "defender" else 0.0
-            golpear(inimigo, heroi, reducao=reducao, rng=rng)
+            executar_acao_inimigo(inimigo, heroi, intencao, reducao=reducao, rng=rng)
+            intencao = escolher_acao_inimigo(inimigo, rng)
     return heroi.esta_vivo() and not inimigo.esta_vivo(), turnos
 
 
@@ -94,7 +110,7 @@ def main(argv=None):
     parser.add_argument("--arma")
     parser.add_argument("--armadura")
     parser.add_argument("--pocoes", type=int, default=0)
-    parser.add_argument("--estrategia", choices=["atacar", "defensiva"], default="atacar")
+    parser.add_argument("--estrategia", choices=["atacar", "defensiva", "reativa"], default="atacar")
     parser.add_argument("--seed", type=int, help="semente para resultados reproduzíveis")
     args = parser.parse_args(argv)
 

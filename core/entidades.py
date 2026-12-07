@@ -244,8 +244,10 @@ class Inimigo(Personagem):
         xp_recompensa=0,
         msg_derrota="A criatura tomba e não se levanta mais.",
         nome_conhecido=False,
+        acoes=None,
     ):
         super().__init__(nome, level, vida_maxima, ataque_base, defesa_base)
+        self.acoes = list(acoes or [])
         self.analisado = False
         self.xp_recompensa = xp_recompensa
         self.msg_derrota = msg_derrota
