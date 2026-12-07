@@ -20,7 +20,7 @@ def test_carregar_sem_arquivo_retorna_none(arquivo_save):
 def test_salvar_e_carregar_ida_e_volta(arquivo_save):
     heroi = Jogador("Teste")
     heroi.ganhar_xp(50)
-    heroi.inventario = [{"nome": "Poção", "tipo": "cura", "valor": 30}]
+    heroi.adicionar_item("pocao_cura", 2)
 
     assert save.salvar_jogo(heroi, "floresta")
     carregado, sala = save.carregar_jogo()

@@ -1,6 +1,12 @@
 import time
 from core.utils import escrever_texto
 from core.menu import limpar_tela
+from core.dados import moedas
+from core.dados.itens import ITENS
+
+POCAO = ITENS["pocao_cura"]
+BROQUEL = ITENS["broquel_madeira"]
+ANEL = ITENS["anel_emblema_apagado"]
 
 
 def mercador_floresta(heroi):
@@ -21,20 +27,20 @@ def mercador_floresta(heroi):
         print("\n" + "=" * 45)
         print("           MERCADOR ERRANTE (O COLECIONADOR)       ")
         print("=" * 45)
-        print(
-            f" Seu dinheiro: {heroi.dinheiro['cobre']} PC | {heroi.dinheiro['prata']} PP | {heroi.dinheiro['ouro']} PO"
-        )
+        print(f" Seu dinheiro: {moedas.formatar(heroi.dinheiro)}")
         print("=" * 45)
-        print("1. Comprar [Poção de Cura] (Recupera 50 HP) - Custo: 20 PC")
-        print("2. Comprar [Broquel de Madeira] (Defesa +2) - Custo: 4 PP")
+        print(
+            f"1. Comprar [{POCAO['nome']}] (Recupera {POCAO['valor']} HP) - Custo: {moedas.formatar(POCAO['preco'])}"
+        )
+        print(
+            f"2. Comprar [{BROQUEL['nome']}] (Defesa +{BROQUEL['bonus']}) - Custo: {moedas.formatar(BROQUEL['preco'])}"
+        )
 
         # O mercador faz uma oferta tentadora pelo anel se o jogador o tiver
-        tem_anel = any(
-            item["nome"] == "Anel com Emblema Apagado" for item in heroi.inventario
-        )
+        tem_anel = heroi.tem_item("anel_emblema_apagado")
         if tem_anel:
             print(
-                "3. Vender [Anel com Emblema Apagado] - Ele oferece: 2 PO (Peças de Ouro)!"
+                f"3. Vender [{ANEL['nome']}] - Ele oferece: {moedas.formatar(ANEL['preco_venda'])}!"
             )
 
         print("4. Sair da Loja")
@@ -43,31 +49,24 @@ def mercador_floresta(heroi):
         escolha = input("\nFaça sua escolha: ")
 
         if escolha == "1":
-            if heroi.gastar_dinheiro("cobre", 20):
-                heroi.inventario.append(
-                    {"nome": "Poção de Cura", "tipo": "cura", "valor": 50}
-                )
-                print("\nVocê comprou uma Poção de Cura!")
+            if heroi.gastar_dinheiro(POCAO["preco"]):
+                heroi.adicionar_item("pocao_cura")
+                print(f"\nVocê comprou uma {POCAO['nome']}!")
             else:
-                print(
-                    "\n- 'Sem moedas de cobre suficientes, viajante. Não faço caridade.'"
-                )
+                print("\n- 'Sem moedas suficientes, viajante. Não faço caridade.'")
             input("\n(Pressione ENTER para continuar)")
 
         elif escolha == "2":
             # Verifica se já não comprou antes para não gastar à toa
-            if (
-                heroi.armadura_equipada
-                and heroi.armadura_equipada["nome"] == "Broquel de Madeira"
-            ):
+            if heroi.armadura_equipada == "broquel_madeira":
                 print("\n- 'Você já comprou o meu único escudo, guerreiro.'")
-            elif heroi.gastar_dinheiro("prata", 4):
-                heroi.equipar_armadura("Broquel de Madeira", 2)
+            elif heroi.gastar_dinheiro(BROQUEL["preco"]):
+                heroi.equipar_armadura("broquel_madeira")
                 print(
-                    f"\nVocê equipou o Broquel de Madeira. Sua Defesa subiu para {heroi.calcular_defesa()}!"
+                    f"\nVocê equipou o {BROQUEL['nome']}. Sua Defesa subiu para {heroi.calcular_defesa()}!"
                 )
             else:
-                print("\n- 'Faltam moedas de prata. Volte quando tiver fundos.'")
+                print("\n- 'Faltam moedas. Volte quando tiver fundos.'")
             input("\n(Pressione ENTER para continuar)")
 
         elif escolha == "3" and tem_anel:
@@ -81,13 +80,11 @@ def mercador_floresta(heroi):
 
             confirma = input("\nTem certeza que deseja vender o Anel? (s/n): ").lower()
             if confirma == "s":
-                # Remove o anel do inventário
-                for i, item in enumerate(heroi.inventario):
-                    if item["nome"] == "Anel com Emblema Apagado":
-                        heroi.inventario.pop(i)
-                        break
-                heroi.adicionar_dinheiro("ouro", 2)
-                print("\nVocê vendeu o Anel e recebeu 2 Peças de Ouro!")
+                heroi.remover_item("anel_emblema_apagado")
+                heroi.adicionar_dinheiro(ANEL["preco_venda"])
+                print(
+                    f"\nVocê vendeu o Anel e recebeu {moedas.formatar(ANEL['preco_venda'])}!"
+                )
                 escrever_texto("- 'Uma escolha... sábia. Hehehe...'")
             else:
                 print("\nVocê recua com o anel. O mercador resmunga em frustração.")

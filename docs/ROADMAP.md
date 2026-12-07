@@ -32,7 +32,7 @@
 ## Fase 3 — Refatoração estrutural  *(sem mudar a jogabilidade)*
 - [x] **3.1 [O]** Criar `core/ui.py`: `narrar(texto)`, `escolher(titulo, opcoes) -> chave`, `pausar()`, `limpar()`, `cabecalho(titulo)`. Migrar `combate.py` e `menu.py` para usá-lo. Entrada/saída injetáveis para teste. Incluir o **helper de gênero**: `g(heroi, "Arquiteto", "Arquiteta")` ou marcação no texto (ex.: `"{o/a} Traidor{/a}"`). Escolher a forma mais simples e documentá-la no `CLAUDE.md`.
   - Ler: `core/utils.py`, `core/menu.py`, `core/combate.py` · Pronto: combate testável sem monkeypatch de `input`.
-- [ ] **3.2 [O]** Catálogos em `core/dados/`: `itens.py`, `inimigos.py`, `habilidades.py` com **IDs estáveis**. Inventário vira `{id: qtd}`. Dinheiro vira inteiro em cobre (exibição em PO/PP/PC). Remover `print` de `entidades.py`.
+- [x] **3.2 [O]** Catálogos em `core/dados/`: `itens.py`, `inimigos.py`, `habilidades.py` com **IDs estáveis**. Inventário vira `{id: qtd}`. Dinheiro vira inteiro em cobre (exibição em PO/PP/PC). Remover `print` de `entidades.py`.
   - Ler: `core/entidades.py`, `core/habilidades.py`, `core/loja.py` · Pronto: nenhum dicionário de item/inimigo literal fora de `core/dados/`.
 - [ ] **3.3 [O]** Save v2: campo `versao`, atributo `genero` no `Jogador` (saves v1 entram como masculino), função `migrar_v1_para_v2`, caminho absoluto, autosave por checkpoint. Testar com o `savegame.json` atual (v1).
   - Ler: `core/save.py`, `core/entidades.py` (to/from_dict) · Pronto: save v1 antigo carrega corretamente; testes de migração.
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** 3.1 concluída (próxima: 3.2) · 5.1 concluída · Última atualização: 07/12/2026
+**Estado atual:** 3.2 concluída (próxima: 3.3) · 5.1 concluída · Última atualização: 07/12/2026

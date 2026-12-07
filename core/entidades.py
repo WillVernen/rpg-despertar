@@ -1,3 +1,6 @@
+from core.dados import habilidades, itens
+
+
 class Personagem:
     def __init__(self, nome, level, vida_maxima, ataque_base, defesa_base):
         self.nome = nome
@@ -29,112 +32,85 @@ class Jogador(Personagem):
     def __init__(self, nome):
         super().__init__(nome, level=1, vida_maxima=100, ataque_base=5, defesa_base=0)
 
-        # NOVO: Sistema de Mana (MP) para usar habilidades
         self.mana_maxima = 50
         self.mana = 50
 
-        self.inventario = []
-        self.arma_equipada = None
-        self.armadura_equipada = None
-        self.dinheiro = {"cobre": 0, "prata": 0, "ouro": 0, "platina": 0}
+        self.inventario = {}  # {item_id: quantidade}
+        self.arma_equipada = None  # item_id
+        self.armadura_equipada = None  # item_id
+        self.dinheiro = 0  # em peças de cobre
         self.progresso = {}
 
         self.xp = 0
         self.xp_necessario = 100
         self.pontos_habilidade = 0
-        self.habilidades = []  # Lista de habilidades que o herói já aprendeu
+        self.habilidades = []  # IDs das habilidades aprendidas
 
-    def equipar_arma(self, nome_arma, bonus_ataque):
-        self.arma_equipada = {"nome": nome_arma, "bonus": bonus_ataque}
+    # --- equipamento ---
+
+    def equipar_arma(self, item_id):
+        self.arma_equipada = item_id
+
+    def equipar_armadura(self, item_id):
+        self.armadura_equipada = item_id
 
     def calcular_ataque(self):
         if self.arma_equipada:
-            return self.ataque_base + self.arma_equipada["bonus"]
+            return self.ataque_base + itens.ITENS[self.arma_equipada]["bonus"]
         return self.ataque_base
-
-    def equipar_armadura(self, nome_armadura, bonus_defesa):
-        self.armadura_equipada = {"nome": nome_armadura, "bonus": bonus_defesa}
 
     def calcular_defesa(self):
         if self.armadura_equipada:
-            return self.defesa_base + self.armadura_equipada["bonus"]
+            return self.defesa_base + itens.ITENS[self.armadura_equipada]["bonus"]
         return self.defesa_base
 
-    def adicionar_dinheiro(self, tipo_moeda, quantidade):
-        if tipo_moeda in self.dinheiro:
-            self.dinheiro[tipo_moeda] += quantidade
+    # --- dinheiro (em cobre) ---
 
-    def gastar_dinheiro(self, tipo_moeda, quantidade):
-        if self.dinheiro[tipo_moeda] >= quantidade:
-            self.dinheiro[tipo_moeda] -= quantidade
-            return True
+    def adicionar_dinheiro(self, cobre):
+        self.dinheiro += cobre
 
-        valores_em_pc = {"cobre": 1, "prata": 10, "ouro": 100, "platina": 1000}
-
-        custo_total_pc = quantidade * valores_em_pc[tipo_moeda]
-
-        riqueza_total_pc = (
-            (self.dinheiro["cobre"] * 1)
-            + (self.dinheiro["prata"] * 10)
-            + (self.dinheiro["ouro"] * 100)
-            + (self.dinheiro["platina"] * 1000)
-        )
-
-        if riqueza_total_pc >= custo_total_pc:
-            troco_pc = riqueza_total_pc - custo_total_pc
-
-            self.dinheiro["platina"] = troco_pc // 1000
-            troco_pc %= 1000
-
-            self.dinheiro["ouro"] = troco_pc // 100
-            troco_pc %= 100
-
-            self.dinheiro["prata"] = troco_pc // 10
-            troco_pc %= 10
-
-            self.dinheiro["cobre"] = troco_pc
-            return True
-
-        return False
-
-    def total_em_ouro(self):
-        return (
-            (self.dinheiro["cobre"] / 100)
-            + (self.dinheiro["prata"] / 10)
-            + self.dinheiro["ouro"]
-            + (self.dinheiro["platina"] * 10)
-        )
-
-    def mostrar_inventario(self):
-        if not self.inventario:
-            print("Seu inventário está vazio.")
+    def gastar_dinheiro(self, cobre):
+        if self.dinheiro < cobre:
             return False
-
-        print("\n--- INVENTÁRIO ---")
-        for i, item in enumerate(self.inventario):
-            efeito = (
-                f"Cura {item['valor']} HP" if item["tipo"] == "cura" else "Diversos"
-            )
-            print(f"{i + 1}. {item['nome']} ({efeito})")
+        self.dinheiro -= cobre
         return True
 
-    def pode_usar_item(self, indice):
-        return (
-            0 <= indice < len(self.inventario)
-            and self.inventario[indice]["tipo"] == "cura"
-        )
+    # --- inventário ---
 
-    def usar_item(self, indice):
-        if 0 <= indice < len(self.inventario):
-            item = self.inventario[indice]
+    def adicionar_item(self, item_id, quantidade=1):
+        self.inventario[item_id] = self.inventario.get(item_id, 0) + quantidade
 
-            if item["tipo"] == "cura":
-                vida_recuperada = self.curar(item["valor"])
-                self.inventario.pop(indice)
-                return f"Você bebe a {item['nome']} e recupera {vida_recuperada} de HP!"
+    def remover_item(self, item_id, quantidade=1):
+        if self.inventario.get(item_id, 0) < quantidade:
+            return False
+        self.inventario[item_id] -= quantidade
+        if self.inventario[item_id] == 0:
+            del self.inventario[item_id]
+        return True
 
+    def tem_item(self, item_id):
+        return self.inventario.get(item_id, 0) > 0
+
+    def listar_inventario(self):
+        """Lista [(item_id, rótulo)] na ordem do inventário, para menus."""
+        lista = []
+        for item_id, qtd in self.inventario.items():
+            sufixo = f" x{qtd}" if qtd > 1 else ""
+            lista.append((item_id, f"{itens.nome(item_id)}{sufixo} ({itens.descricao(item_id)})"))
+        return lista
+
+    def pode_usar_item(self, item_id):
+        return self.tem_item(item_id) and itens.ITENS[item_id]["tipo"] == "cura"
+
+    def usar_item(self, item_id):
+        if not self.tem_item(item_id):
+            return "Item inválido."
+        item = itens.ITENS[item_id]
+        if item["tipo"] != "cura":
             return f"Você não pode usar {item['nome']} agora."
-        return "Item inválido."
+        vida_recuperada = self.curar(item["valor"])
+        self.remover_item(item_id)
+        return f"Você bebe a {item['nome']} e recupera {vida_recuperada} de HP!"
 
     def ganhar_xp(self, quantidade):
         self.xp += quantidade
@@ -145,11 +121,10 @@ class Jogador(Personagem):
             self.level += 1
             self.xp_necessario = int(self.xp_necessario * 1.5)
 
-            # Evolução dos atributos
             self.vida_maxima += 20
-            self.mana_maxima += 10  # NOVO: Ganha 10 de MP máximo por nível
+            self.mana_maxima += 10
             self.vida = self.vida_maxima
-            self.mana = self.mana_maxima  # NOVO: Recupera o MP ao upar
+            self.mana = self.mana_maxima
             self.ataque_base += 2
             self.pontos_habilidade += 1
 
@@ -162,18 +137,17 @@ class Jogador(Personagem):
 
         return mensagens
 
-    # Atualizado: Salvando o MP no JSON
     def to_dict(self):
         return {
             "nome": self.nome,
             "level": self.level,
             "vida_maxima": self.vida_maxima,
             "vida": self.vida,
-            "mana_maxima": self.mana_maxima,  # <-- SALVANDO MP
-            "mana": self.mana,  # <-- SALVANDO MP
+            "mana_maxima": self.mana_maxima,
+            "mana": self.mana,
             "ataque_base": self.ataque_base,
             "defesa_base": self.defesa_base,
-            "inventario": self.inventario,
+            "inventario": dict(self.inventario),
             "arma_equipada": self.arma_equipada,
             "armadura_equipada": self.armadura_equipada,
             "dinheiro": self.dinheiro,
@@ -181,33 +155,66 @@ class Jogador(Personagem):
             "xp": self.xp,
             "xp_necessario": self.xp_necessario,
             "pontos_habilidade": self.pontos_habilidade,
-            "habilidades": self.habilidades,
+            "habilidades": list(self.habilidades),
         }
 
-    # Atualizado: Carregando o MP do JSON
     @classmethod
     def from_dict(cls, data):
         jogador = cls(data["nome"])
         jogador.level = data["level"]
         jogador.vida_maxima = data["vida_maxima"]
         jogador.vida = data["vida"]
-        # NOVO: Se o save antigo não tiver MP, inicia com 50
         jogador.mana_maxima = data.get("mana_maxima", 50)
         jogador.mana = data.get("mana", 50)
         jogador.ataque_base = data["ataque_base"]
         jogador.defesa_base = data["defesa_base"]
-        jogador.inventario = data.get("inventario", [])
-        jogador.arma_equipada = data.get("arma_equipada", None)
-        jogador.armadura_equipada = data.get("armadura_equipada", None)
-        jogador.dinheiro = data.get(
-            "dinheiro", {"cobre": 0, "prata": 0, "ouro": 0, "platina": 0}
-        )
+        jogador.inventario = _migrar_inventario(data.get("inventario", {}))
+        jogador.arma_equipada = _migrar_equipamento(data.get("arma_equipada"))
+        jogador.armadura_equipada = _migrar_equipamento(data.get("armadura_equipada"))
+        jogador.dinheiro = _migrar_dinheiro(data.get("dinheiro", 0))
         jogador.progresso = data.get("progresso", {})
         jogador.xp = data.get("xp", 0)
         jogador.xp_necessario = data.get("xp_necessario", 100)
         jogador.pontos_habilidade = data.get("pontos_habilidade", 0)
-        jogador.habilidades = data.get("habilidades", [])
+        jogador.habilidades = _migrar_habilidades(data.get("habilidades", []))
         return jogador
+
+
+# --- conversão de formatos antigos do save (lista de dicts, moedas separadas, nomes) ---
+
+_VALOR_MOEDA_V1 = {"cobre": 1, "prata": 10, "ouro": 100, "platina": 1000}
+
+
+def _migrar_inventario(valor):
+    if isinstance(valor, dict):
+        return {item_id: int(qtd) for item_id, qtd in valor.items() if item_id in itens.ITENS}
+    inventario = {}
+    for item in valor:
+        item_id = itens.id_por_nome(item["nome"])
+        if item_id:
+            inventario[item_id] = inventario.get(item_id, 0) + 1
+    return inventario
+
+
+def _migrar_equipamento(valor):
+    if isinstance(valor, dict):
+        return itens.id_por_nome(valor["nome"])
+    return valor if valor in itens.ITENS else None
+
+
+def _migrar_dinheiro(valor):
+    if isinstance(valor, dict):
+        return sum(qtd * _VALOR_MOEDA_V1.get(moeda, 0) for moeda, qtd in valor.items())
+    return int(valor)
+
+
+def _migrar_habilidades(lista):
+    ids = []
+    for hab in lista:
+        hab_id = hab if hab in habilidades.HABILIDADES else habilidades.id_por_nome(hab)
+        if hab_id and hab_id not in ids:
+            ids.append(hab_id)
+    return ids
 
 
 class Inimigo(Personagem):

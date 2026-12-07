@@ -1,7 +1,8 @@
 import time
 import random
 from core import ui
-from core.habilidades import CATALOGO_HABILIDADES
+from core.dados import itens, moedas
+from core.dados.habilidades import HABILIDADES
 
 ACOES_COMBATE = {
     "1": "Atacar",
@@ -24,9 +25,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         ui.narrar(f"Você salta das sombras e embosca o(a) {nome_inimigo_display}!")
         dano_emboscada = heroi.calcular_ataque()
         dano_causado = inimigo.receber_dano(dano_emboscada)
-        arma_nome = (
-            heroi.arma_equipada["nome"] if heroi.arma_equipada else "mãos livres"
-        )
+        arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
         ui.narrar(
             f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!"
         )
@@ -65,9 +64,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         if escolha == "1":
             dano_heroi = heroi.calcular_ataque()
             dano_causado = inimigo.receber_dano(dano_heroi)
-            arma_nome = (
-                heroi.arma_equipada["nome"] if heroi.arma_equipada else "mãos livres"
-            )
+            arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
             ui.narrar(
                 f"Você ataca o(a) {nome_inimigo_display} com sua {arma_nome} e causa {dano_causado} de dano!"
             )
@@ -80,8 +77,8 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
                 continue
 
             opcoes = {
-                str(i + 1): f"{hab_nome} ({CATALOGO_HABILIDADES[hab_nome]['custo_mp']} MP)"
-                for i, hab_nome in enumerate(heroi.habilidades)
+                str(i + 1): f"{HABILIDADES[hab_id]['nome']} ({HABILIDADES[hab_id]['custo_mp']} MP)"
+                for i, hab_id in enumerate(heroi.habilidades)
             }
             opcoes["0"] = "Voltar"
             hab_escolha = ui.escolher(
@@ -93,8 +90,8 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
                 ui.mostrar("Ação cancelada.")
                 continue
 
-            nome_hab = heroi.habilidades[int(hab_escolha) - 1]
-            detalhes = CATALOGO_HABILIDADES[nome_hab]
+            detalhes = HABILIDADES[heroi.habilidades[int(hab_escolha) - 1]]
+            nome_hab = detalhes["nome"]
 
             if heroi.mana < detalhes["custo_mp"]:
                 ui.mostrar(
@@ -153,27 +150,29 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
                 turno_gasto = True
 
         elif escolha == "4":
-            if not heroi.mostrar_inventario():
+            lista = heroi.listar_inventario()
+            if not lista:
+                ui.mostrar("Seu inventário está vazio.")
                 ui.pausar(VOLTAR_BATALHA)
                 continue
 
-            escolha_item = ui.ler("\nEscolha o número do item (ou '0' para cancelar): ")
+            opcoes = {str(i + 1): rotulo for i, (_, rotulo) in enumerate(lista)}
+            opcoes["0"] = "Cancelar"
+            escolha_item = ui.escolher(
+                "INVENTÁRIO", opcoes, prompt="Escolha o número do item: "
+            )
 
-            if escolha_item.isdigit() and int(escolha_item) > 0:
-                indice_item = int(escolha_item) - 1
-                if heroi.pode_usar_item(indice_item):
-                    ui.narrar(heroi.usar_item(indice_item))
-                    turno_gasto = True
-                elif 0 <= indice_item < len(heroi.inventario):
-                    ui.narrar(heroi.usar_item(indice_item))
-                    ui.pausar(VOLTAR_BATALHA)
-                    continue
-                else:
-                    ui.mostrar("Opção de item inválida.")
-                    continue
-            else:
+            if escolha_item == "0":
                 ui.mostrar("Ação cancelada.")
                 continue
+
+            item_id = lista[int(escolha_item) - 1][0]
+            if not heroi.pode_usar_item(item_id):
+                ui.narrar(heroi.usar_item(item_id))
+                ui.pausar(VOLTAR_BATALHA)
+                continue
+            ui.narrar(heroi.usar_item(item_id))
+            turno_gasto = True
 
         elif escolha == "5":
             mostrar_status(heroi)
@@ -225,14 +224,10 @@ def mostrar_status(heroi):
     ui.mostrar(
         f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()}"
     )
-    arma_nome = heroi.arma_equipada["nome"] if heroi.arma_equipada else "Nenhuma"
-    armadura_nome = (
-        heroi.armadura_equipada["nome"] if heroi.armadura_equipada else "Nenhuma"
-    )
-    ui.mostrar(f"Arma Equipada: {arma_nome}")
-    ui.mostrar(f"Armadura Equipada: {armadura_nome}")
-    d = heroi.dinheiro
-    ui.mostrar(
-        f"Dinheiro: {d['cobre']} PC | {d['prata']} PP | {d['ouro']} PO | {d['platina']} PL"
-    )
-    ui.mostrar(f"Total estimado: {heroi.total_em_ouro():.2f} PO")
+    ui.mostrar(f"Arma Equipada: {_nome_equipado(heroi.arma_equipada, 'Nenhuma')}")
+    ui.mostrar(f"Armadura Equipada: {_nome_equipado(heroi.armadura_equipada, 'Nenhuma')}")
+    ui.mostrar(f"Dinheiro: {moedas.formatar(heroi.dinheiro)}")
+
+
+def _nome_equipado(item_id, padrao):
+    return itens.nome(item_id) if item_id else padrao

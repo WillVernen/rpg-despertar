@@ -2,7 +2,8 @@ import sys
 import time
 from core.menu import menu_principal, limpar_tela
 from core.historia import introducao
-from core.entidades import Jogador, Inimigo
+from core.entidades import Jogador
+from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
 from core.utils import escrever_texto
 from core.exploracao import iniciar_exploracao
@@ -36,20 +37,9 @@ def iniciar_jogo():
             limpar_tela()
             nome_personagem = introducao(pular=pular)
             heroi = Jogador(nome=nome_personagem)
-            heroi.equipar_arma("Viga de Madeira", 10)
+            heroi.equipar_arma("viga_madeira")
+            esqueleto = criar_inimigo("esqueleto")
 
-            # 4. Instancia o Inimigo
-            esqueleto = Inimigo(
-                nome="Esqueleto",
-                level=1,
-                vida_maxima=50,
-                ataque_base=10,
-                defesa_base=0,
-                xp_recompensa=50,
-                msg_derrota="Com um último golpe, a criatura se desfaz em uma pilha de ossos.",
-            )
-
-            # (O próximo passo será chamar a função de Combate aqui)
             limpar_tela()
             print(
                 f"\n{heroi.nome} está pronto para a batalha com HP {heroi.vida}/{heroi.vida_maxima} e Ataque {heroi.calcular_ataque()}!"
@@ -77,13 +67,9 @@ def iniciar_jogo():
                 )
                 escrever_texto("Dentro dela, algumas peças de cobre tilintam.")
 
-                # Adicionando os itens ao inventário do jogador (Dicionários são ótimos para organizar os dados do item)
-                heroi.inventario.append(
-                    {"nome": "Poção de Cura", "tipo": "cura", "valor": 50}
-                )
-                heroi.adicionar_dinheiro("cobre", 15)  # Adiciona 15 PC à carteira
+                heroi.adicionar_item("pocao_cura")
+                heroi.adicionar_dinheiro(15)
 
-                # NOVO: Imprime o que recebeu e distribui XP
                 print("\nVocê adquiriu [1 Poção de Cura] e [15 Peças de Cobre]!")
 
                 mensagens_xp = heroi.ganhar_xp(esqueleto.xp_recompensa)

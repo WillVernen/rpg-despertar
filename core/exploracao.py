@@ -7,8 +7,29 @@ from core.loja import mercador_floresta
 from core.habilidades import menu_arvore_habilidades
 
 # --- NOVAS IMPORTAÇÕES PARA COMBATE NA EXPLORAÇÃO ---
-from core.entidades import Inimigo
+from core.dados import itens, moedas
+from core.dados.inimigos import criar_inimigo
 from core.combate import iniciar_combate
+
+
+def escolher_item_inventario(heroi, prompt):
+    """Lista o inventário e devolve o item_id escolhido (None se vazio, cancelado ou inválido)."""
+    lista = heroi.listar_inventario()
+    if not lista:
+        print("Seu inventário está vazio.")
+        return None
+
+    print("\n--- INVENTÁRIO ---")
+    for i, (_, rotulo) in enumerate(lista):
+        print(f"{i + 1}. {rotulo}")
+
+    escolha = input(prompt).strip()
+    if escolha == "0":
+        return None
+    if escolha.isdigit() and 1 <= int(escolha) <= len(lista):
+        return lista[int(escolha) - 1][0]
+    print("\nOpção de item inválida.")
+    return None
 
 
 def menu_personagem_livre(heroi, sala_atual):
@@ -28,16 +49,11 @@ def menu_personagem_livre(heroi, sala_atual):
 
         if escolha == "1":
             limpar_tela()
-            if heroi.mostrar_inventario():
-                escolha_item = input(
-                    "\nEscolha o número do item (ou '0' para voltar): "
-                )
-                if escolha_item.isdigit() and int(escolha_item) > 0:
-                    indice = int(escolha_item) - 1
-                    mensagem = heroi.usar_item(indice)
-                    escrever_texto("\n" + mensagem)
-                else:
-                    print("\nFechando inventário...")
+            item_id = escolher_item_inventario(
+                heroi, "\nEscolha o número do item (ou '0' para voltar): "
+            )
+            if item_id:
+                escrever_texto("\n" + heroi.usar_item(item_id))
             input("\n(Pressione ENTER para continuar)")
 
         elif escolha == "2":
@@ -55,20 +71,16 @@ def menu_personagem_livre(heroi, sala_atual):
 
             # Melhoria: Mostra arma e armadura
             arma_nome = (
-                heroi.arma_equipada["nome"] if heroi.arma_equipada else "Nenhuma"
+                itens.nome(heroi.arma_equipada) if heroi.arma_equipada else "Nenhuma"
             )
             armadura_nome = (
-                heroi.armadura_equipada["nome"]
+                itens.nome(heroi.armadura_equipada)
                 if heroi.armadura_equipada
                 else "Nenhuma"
             )
             print(f"Arma Equipada: {arma_nome}")
             print(f"Armadura Equipada: {armadura_nome}")
-
-            print(
-                f"Dinheiro: {heroi.dinheiro['cobre']} PC | {heroi.dinheiro['prata']} PP | {heroi.dinheiro['ouro']} PO | {heroi.dinheiro['platina']} PL"
-            )
-            print(f"Total estimado: {heroi.total_em_ouro():.2f} PO")
+            print(f"Dinheiro: {moedas.formatar(heroi.dinheiro)}")
             input("\n(Pressione ENTER para voltar)")
 
         elif escolha == "3":
@@ -148,10 +160,8 @@ def cena_bifurcacao(heroi):
             )
 
             # Adiciona os itens e atualiza o progresso para a opção sumir do menu
-            heroi.inventario.append(
-                {"nome": "Anel com Emblema Apagado", "tipo": "misterio", "valor": 0}
-            )
-            heroi.adicionar_dinheiro("prata", 5)
+            heroi.adicionar_item("anel_emblema_apagado")
+            heroi.adicionar_dinheiro(5 * moedas.PP)
             heroi.progresso["estatua_vasculhada"] = True
 
             input("\n(Pressione ENTER para voltar)")
@@ -204,9 +214,7 @@ def cena_porta_madeira(heroi):
             )
             escrever_texto("É muito melhor que sua viga de madeira.")
 
-            heroi.equipar_arma(
-                "Espada Curta de Ferro", 15
-            )  # Dá +15 de ataque em vez dos +10 da viga
+            heroi.equipar_arma("espada_curta_ferro")
             heroi.progresso["espada_encontrada"] = True
 
             print(
@@ -314,15 +322,7 @@ def cena_salao_alagado(heroi):
         input("\n(Pressione ENTER para se defender!)")
 
         # Instancia um inimigo mais forte e chama a função de combate
-        guardiao = Inimigo(
-            "Aberração do Lodo",
-            level=2,
-            vida_maxima=75,
-            ataque_base=12,
-            defesa_base=2,
-            xp_recompensa=70,
-            msg_derrota="A massa de ossos e lodo estremece e se desmancha em uma poça escura e fétida.",
-        )
+        guardiao = criar_inimigo("aberracao_lodo")
         resultado = iniciar_combate(
             heroi, guardiao, batalha_tutorial=True
         )  # True para impedir fuga
@@ -340,11 +340,8 @@ def cena_salao_alagado(heroi):
                 "Você se abaixa e recolhe um [Olho de Safira] e [20 Peças de Cobre]."
             )
 
-            # Adiciona o item especial ao inventário (tipo 'chave') e o dinheiro
-            heroi.inventario.append(
-                {"nome": "Olho de Safira", "tipo": "chave", "valor": 0}
-            )
-            heroi.adicionar_dinheiro("cobre", 20)
+            heroi.adicionar_item("olho_safira")
+            heroi.adicionar_dinheiro(20)
             heroi.progresso["guardiao_morto"] = True
 
             mensagens_xp = heroi.ganhar_xp(guardiao.xp_recompensa)
@@ -405,45 +402,32 @@ def cena_enigma_porta(heroi):
 
         elif escolha == "3":
             limpar_tela()
-            if heroi.mostrar_inventario():
-                escolha_item = input(
-                    "\nEscolha o número do item para inserir na órbita (ou '0' para voltar): "
+            item_id = escolher_item_inventario(
+                heroi,
+                "\nEscolha o número do item para inserir na órbita (ou '0' para voltar): ",
+            )
+            if item_id == "olho_safira":
+                limpar_tela()
+                escrever_texto(
+                    "Você pega o Olho de Safira úmido e o encaixa perfeitamente na órbita vazia."
                 )
-                if escolha_item.isdigit() and int(escolha_item) > 0:
-                    indice = int(escolha_item) - 1
-                    item = (
-                        heroi.inventario[indice]
-                        if indice < len(heroi.inventario)
-                        else None
-                    )
+                time.sleep(1)
+                escrever_texto(
+                    "\nUm som profundo de engrenagens ancestrais ecoa pelo salão!"
+                )
+                escrever_texto(
+                    "O rosto do gigante parece se iluminar, e as pesadas portas se abrem lentamente..."
+                )
 
-                    if item is None:
-                        print("\nOpção de item inválida.")
-                    elif item["nome"] == "Olho de Safira":
-                        limpar_tela()
-                        escrever_texto(
-                            "Você pega o Olho de Safira úmido e o encaixa perfeitamente na órbita vazia."
-                        )
-                        time.sleep(1)
-                        escrever_texto(
-                            "\nUm som profundo de engrenagens ancestrais ecoa pelo salão!"
-                        )
-                        escrever_texto(
-                            "O rosto do gigante parece se iluminar, e as pesadas portas se abrem lentamente..."
-                        )
+                heroi.remover_item("olho_safira")
 
-                        # Remove a chave do inventário após o uso
-                        heroi.inventario.pop(indice)
+                input("\n(Pressione ENTER para atravessar o portão!)")
+                return "superficie"
 
-                        input("\n(Pressione ENTER para atravessar o portão!)")
-                        return "superficie"
-
-                    else:
-                        escrever_texto(
-                            f"\nVocê tenta encaixar o(a) {item['nome']} na órbita, mas a peça não entra. Nada acontece."
-                        )
-                else:
-                    print("\nCancelando ação...")
+            if item_id:
+                escrever_texto(
+                    f"\nVocê tenta encaixar o(a) {itens.nome(item_id)} na órbita, mas a peça não entra. Nada acontece."
+                )
             input("\n(Pressione ENTER para voltar)")
 
         elif escolha == "4":
@@ -670,16 +654,7 @@ def cena_trilha_lobos(heroi):
                     )
                     input("\n(Pressione ENTER para se defender!)")
 
-                    lobo = Inimigo(
-                        "Lobo Corrompido",
-                        level=2,
-                        vida_maxima=55,
-                        ataque_base=14,
-                        defesa_base=1,
-                        xp_recompensa=40,
-                        msg_derrota="A fera solta um último ganido rouco e desaba sobre as folhas secas.",
-                        nome_conhecido=True,
-                    )
+                    lobo = criar_inimigo("lobo_corrompido")
                     resultado = iniciar_combate(
                         heroi, lobo
                     )  # Combate normal, você perdeu a surpresa
@@ -703,16 +678,7 @@ def cena_trilha_lobos(heroi):
                 )
                 input("\n(Pressione ENTER para saltar sobre a fera!)")
 
-                lobo = Inimigo(
-                    "Lobo Corrompido",
-                    level=2,
-                    vida_maxima=55,
-                    ataque_base=14,
-                    defesa_base=1,
-                    xp_recompensa=40,
-                    msg_derrota="A fera solta um último ganido rouco e desaba sobre as folhas secas.",
-                    nome_conhecido=True,
-                )
+                lobo = criar_inimigo("lobo_corrompido")
                 # Chama o combate passando emboscada=True
                 resultado = iniciar_combate(heroi, lobo, emboscada=True)
 
@@ -747,8 +713,8 @@ def resolver_vitoria_lobo(heroi, inimigo_derrotado):
         "\nVasculhando os restos mortais, você encontra [1 Dente de Lobo] e [10 Peças de Cobre]."
     )
 
-    heroi.inventario.append({"nome": "Dente de Lobo", "tipo": "material", "valor": 0})
-    heroi.adicionar_dinheiro("cobre", 10)
+    heroi.adicionar_item("dente_lobo")
+    heroi.adicionar_dinheiro(10)
     heroi.progresso["lobo_derrotado"] = True
 
     # Entrega o XP do lobo

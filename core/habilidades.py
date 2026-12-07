@@ -1,28 +1,6 @@
 import time
-from core.utils import escrever_texto
+from core.dados.habilidades import HABILIDADES
 from core.menu import limpar_tela
-
-# Dicionário mestre contendo todas as habilidades do jogo
-CATALOGO_HABILIDADES = {
-    "Golpe Pesado": {
-        "tipo": "fisico",
-        "custo_mp": 15,
-        "descricao": "Aplica toda a sua força na arma. Causa 150% do dano base.",
-        "multiplicador_dano": 1.5,
-    },
-    "Chama Sombria": {
-        "tipo": "magico",
-        "custo_mp": 20,
-        "descricao": "Conjura chamas mágicas. Causa 25 de dano mágico fixo (Ignora Defesa).",
-        "dano_fixo": 25,
-    },
-    "Fôlego Renovado": {
-        "tipo": "cura",
-        "custo_mp": 25,
-        "descricao": "Canaliza energia vital. Recupera 35 de HP.",
-        "cura": 35,
-    },
-}
 
 
 def menu_arvore_habilidades(heroi):
@@ -40,18 +18,16 @@ def menu_arvore_habilidades(heroi):
         if not heroi.habilidades:
             print("- Nenhuma habilidade aprendida ainda.")
         else:
-            for hab in heroi.habilidades:
-                print(f"- {hab}")
+            for hab_id in heroi.habilidades:
+                print(f"- {HABILIDADES[hab_id]['nome']}")
         print("=" * 50)
 
-        # Lista as habilidades dinamicamente para o menu
-        chaves_habilidades = list(CATALOGO_HABILIDADES.keys())
+        chaves_habilidades = list(HABILIDADES)
 
-        for i, nome_hab in enumerate(chaves_habilidades):
-            custo = CATALOGO_HABILIDADES[nome_hab]["custo_mp"]
-            tipo = CATALOGO_HABILIDADES[nome_hab]["tipo"].upper()
-            status = "[COMPRADA]" if nome_hab in heroi.habilidades else "[Custo: 1 PH]"
-            print(f"{i + 1}. {nome_hab} ({tipo}) - {custo} MP {status}")
+        for i, hab_id in enumerate(chaves_habilidades):
+            hab = HABILIDADES[hab_id]
+            status = "[COMPRADA]" if hab_id in heroi.habilidades else "[Custo: 1 PH]"
+            print(f"{i + 1}. {hab['nome']} ({hab['tipo'].upper()}) - {hab['custo_mp']} MP {status}")
 
         print(f"{len(chaves_habilidades) + 1}. Voltar")
         print("=" * 50)
@@ -69,8 +45,9 @@ def menu_arvore_habilidades(heroi):
 
             # Se for uma habilidade válida
             if 0 <= indice < len(chaves_habilidades):
-                nome_escolhido = chaves_habilidades[indice]
-                detalhes = CATALOGO_HABILIDADES[nome_escolhido]
+                hab_id = chaves_habilidades[indice]
+                detalhes = HABILIDADES[hab_id]
+                nome_escolhido = detalhes["nome"]
 
                 limpar_tela()
                 print("\n" + "-" * 40)
@@ -80,7 +57,7 @@ def menu_arvore_habilidades(heroi):
                 print(f"Descrição: {detalhes['descricao']}")
                 print("-" * 40)
 
-                if nome_escolhido in heroi.habilidades:
+                if hab_id in heroi.habilidades:
                     print("\nVocê já domina esta habilidade.")
                     input("\n(Pressione ENTER para voltar)")
                 else:
@@ -89,7 +66,7 @@ def menu_arvore_habilidades(heroi):
                             "\nDeseja gastar 1 PH para aprender esta habilidade? (s/n): "
                         ).lower()
                         if confirma == "s":
-                            heroi.habilidades.append(nome_escolhido)
+                            heroi.habilidades.append(hab_id)
                             heroi.pontos_habilidade -= 1
                             print(f"\nVocê aprendeu a habilidade {nome_escolhido}!")
                     else:

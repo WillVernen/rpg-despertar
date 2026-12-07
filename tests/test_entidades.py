@@ -1,5 +1,6 @@
 import pytest
 
+from core.dados import moedas
 from core.entidades import Inimigo, Jogador, Personagem
 
 
@@ -37,9 +38,9 @@ def test_receber_dano_nao_deixa_vida_negativa():
 
 
 def test_receber_dano_considera_armadura(heroi):
-    heroi.equipar_armadura("Couro", 4)
-    assert heroi.receber_dano(10) == 6
-    assert heroi.vida == 94
+    heroi.equipar_armadura("broquel_madeira")  # +2
+    assert heroi.receber_dano(10) == 8
+    assert heroi.vida == 92
 
 
 def test_curar_nao_passa_do_maximo(heroi):
@@ -83,64 +84,77 @@ def test_ganhar_xp_varios_niveis_de_uma_vez(heroi):
     assert heroi.pontos_habilidade == 2
 
 
-# --- dinheiro ---
+# --- dinheiro (inteiro em cobre) ---
 
 
-def test_adicionar_dinheiro_ignora_moeda_invalida(heroi):
-    heroi.adicionar_dinheiro("prata", 3)
-    heroi.adicionar_dinheiro("diamante", 5)
-    assert heroi.dinheiro == {"cobre": 0, "prata": 3, "ouro": 0, "platina": 0}
-
-
-def test_gastar_dinheiro_com_a_mesma_moeda(heroi):
-    heroi.adicionar_dinheiro("ouro", 5)
-    assert heroi.gastar_dinheiro("ouro", 2)
-    assert heroi.dinheiro["ouro"] == 3
-
-
-def test_gastar_dinheiro_converte_e_devolve_troco(heroi):
-    heroi.adicionar_dinheiro("ouro", 1)
-    heroi.adicionar_dinheiro("cobre", 5)
-    assert heroi.gastar_dinheiro("prata", 3)  # 105 PC - 30 PC = 75 PC
-    assert heroi.dinheiro == {"cobre": 5, "prata": 7, "ouro": 0, "platina": 0}
+def test_adicionar_e_gastar_dinheiro(heroi):
+    heroi.adicionar_dinheiro(1 * moedas.PO + 5)
+    assert heroi.gastar_dinheiro(3 * moedas.PP)
+    assert heroi.dinheiro == 75
 
 
 def test_gastar_dinheiro_insuficiente_nao_altera(heroi):
-    heroi.adicionar_dinheiro("prata", 9)
-    assert not heroi.gastar_dinheiro("ouro", 1)
-    assert heroi.dinheiro == {"cobre": 0, "prata": 9, "ouro": 0, "platina": 0}
+    heroi.adicionar_dinheiro(90)
+    assert not heroi.gastar_dinheiro(moedas.PO)
+    assert heroi.dinheiro == 90
 
 
-def test_total_em_ouro(heroi):
-    heroi.dinheiro = {"cobre": 50, "prata": 5, "ouro": 2, "platina": 1}
-    assert heroi.total_em_ouro() == pytest.approx(13.0)
+@pytest.mark.parametrize(
+    "cobre, texto",
+    [(0, "0 PC"), (5, "5 PC"), (40, "4 PP"), (215, "2 PO, 1 PP, 5 PC"), (1200, "12 PO")],
+)
+def test_formatar_moedas(cobre, texto):
+    assert moedas.formatar(cobre) == texto
 
 
-# --- usar_item ---
+# --- inventário {id: qtd} ---
 
 
-def test_usar_item_de_cura_remove_do_inventario(heroi):
-    heroi.receber_dano(40)
-    heroi.inventario = [{"nome": "Poção", "tipo": "cura", "valor": 30}]
-    assert heroi.pode_usar_item(0)
-    mensagem = heroi.usar_item(0)
-    assert "30" in mensagem
-    assert heroi.vida == 90
-    assert heroi.inventario == []
+def test_adicionar_item_empilha(heroi):
+    heroi.adicionar_item("pocao_cura")
+    heroi.adicionar_item("pocao_cura", 2)
+    assert heroi.inventario == {"pocao_cura": 3}
+    assert heroi.listar_inventario() == [("pocao_cura", "Poção de Cura x3 (Cura 50 HP)")]
+
+
+def test_remover_item_apaga_quando_zera(heroi):
+    heroi.adicionar_item("olho_safira")
+    assert not heroi.remover_item("olho_safira", 2)
+    assert heroi.remover_item("olho_safira")
+    assert heroi.inventario == {}
+    assert not heroi.tem_item("olho_safira")
+
+
+def test_usar_item_de_cura_consome_uma_unidade(heroi):
+    heroi.receber_dano(70)
+    heroi.adicionar_item("pocao_cura", 2)
+    assert heroi.pode_usar_item("pocao_cura")
+    mensagem = heroi.usar_item("pocao_cura")
+    assert "50" in mensagem
+    assert heroi.vida == 80
+    assert heroi.inventario == {"pocao_cura": 1}
 
 
 def test_usar_item_que_nao_e_cura_mantem_no_inventario(heroi):
-    chave = {"nome": "Chave", "tipo": "chave", "valor": 0}
-    heroi.inventario = [chave]
-    assert not heroi.pode_usar_item(0)
-    assert "não pode usar" in heroi.usar_item(0)
-    assert heroi.inventario == [chave]
+    heroi.adicionar_item("olho_safira")
+    assert not heroi.pode_usar_item("olho_safira")
+    assert "não pode usar" in heroi.usar_item("olho_safira")
+    assert heroi.inventario == {"olho_safira": 1}
 
 
-@pytest.mark.parametrize("indice", [-1, 0, 5])
-def test_usar_item_indice_invalido(heroi, indice):
-    assert not heroi.pode_usar_item(indice)
-    assert heroi.usar_item(indice) == "Item inválido."
+def test_usar_item_que_nao_tem(heroi):
+    assert not heroi.pode_usar_item("pocao_cura")
+    assert heroi.usar_item("pocao_cura") == "Item inválido."
+
+
+# --- equipamento ---
+
+
+def test_equipamento_usa_bonus_do_catalogo(heroi):
+    heroi.equipar_arma("espada_curta_ferro")
+    heroi.equipar_armadura("broquel_madeira")
+    assert heroi.calcular_ataque() == 5 + 15
+    assert heroi.calcular_defesa() == 2
 
 
 # --- to_dict / from_dict ---
@@ -150,12 +164,12 @@ def test_to_dict_from_dict_ida_e_volta(heroi):
     heroi.ganhar_xp(130)
     heroi.receber_dano(15)
     heroi.mana = 12
-    heroi.inventario = [{"nome": "Poção", "tipo": "cura", "valor": 30}]
-    heroi.equipar_arma("Espada", 3)
-    heroi.equipar_armadura("Couro", 2)
-    heroi.adicionar_dinheiro("prata", 7)
+    heroi.adicionar_item("pocao_cura", 2)
+    heroi.equipar_arma("viga_madeira")
+    heroi.equipar_armadura("broquel_madeira")
+    heroi.adicionar_dinheiro(70)
     heroi.progresso = {"lobo_derrotado": True}
-    heroi.habilidades = ["Golpe Pesado"]
+    heroi.habilidades = ["golpe_pesado"]
 
     copia = Jogador.from_dict(heroi.to_dict())
     assert copia.to_dict() == heroi.to_dict()
@@ -172,10 +186,39 @@ def test_from_dict_save_antigo_sem_campos_opcionais():
     }
     heroi = Jogador.from_dict(dados)
     assert heroi.mana == heroi.mana_maxima == 50
-    assert heroi.inventario == []
-    assert heroi.dinheiro == {"cobre": 0, "prata": 0, "ouro": 0, "platina": 0}
+    assert heroi.inventario == {}
+    assert heroi.dinheiro == 0
     assert heroi.xp_necessario == 100
     assert heroi.habilidades == []
+
+
+def test_from_dict_converte_formato_antigo():
+    """Inventário em lista de dicts, moedas separadas, equipamento e habilidades por nome."""
+    dados = {
+        "nome": "Kevnar",
+        "level": 2,
+        "vida_maxima": 120,
+        "vida": 120,
+        "ataque_base": 7,
+        "defesa_base": 0,
+        "inventario": [
+            {"nome": "Anel com Emblema Apagado", "tipo": "misterio", "valor": 0},
+            {"nome": "Poção de Cura", "tipo": "cura", "valor": 50},
+            {"nome": "Poção de Cura", "tipo": "cura", "valor": 50},
+            {"nome": "Item Que Não Existe", "tipo": "material", "valor": 0},
+        ],
+        "arma_equipada": {"nome": "Espada Curta de Ferro", "bonus": 15},
+        "armadura_equipada": {"nome": "Broquel de Madeira", "bonus": 2},
+        "dinheiro": {"cobre": 15, "prata": 1, "ouro": 2, "platina": 1},
+        "habilidades": ["Golpe Pesado", "Fôlego Renovado"],
+    }
+    heroi = Jogador.from_dict(dados)
+    assert heroi.inventario == {"anel_emblema_apagado": 1, "pocao_cura": 2}
+    assert heroi.arma_equipada == "espada_curta_ferro"
+    assert heroi.armadura_equipada == "broquel_madeira"
+    assert heroi.calcular_ataque() == 7 + 15
+    assert heroi.dinheiro == 15 + 10 + 200 + 1000
+    assert heroi.habilidades == ["golpe_pesado", "folego_renovado"]
 
 
 def test_inimigo_nome_exibido():
