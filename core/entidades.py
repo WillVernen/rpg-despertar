@@ -29,8 +29,9 @@ class Personagem:
 
 
 class Jogador(Personagem):
-    def __init__(self, nome):
+    def __init__(self, nome, genero="masculino"):
         super().__init__(nome, level=1, vida_maxima=100, ataque_base=5, defesa_base=0)
+        self.genero = genero
 
         self.mana_maxima = 50
         self.mana = 50
@@ -140,6 +141,7 @@ class Jogador(Personagem):
     def to_dict(self):
         return {
             "nome": self.nome,
+            "genero": self.genero,
             "level": self.level,
             "vida_maxima": self.vida_maxima,
             "vida": self.vida,
@@ -160,7 +162,7 @@ class Jogador(Personagem):
 
     @classmethod
     def from_dict(cls, data):
-        jogador = cls(data["nome"])
+        jogador = cls(data["nome"], data.get("genero", "masculino"))
         jogador.level = data["level"]
         jogador.vida_maxima = data["vida_maxima"]
         jogador.vida = data["vida"]

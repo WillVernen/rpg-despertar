@@ -1,0 +1,51 @@
+{
+    "heroi": {
+        "nome": "Kevnar",
+        "level": 2,
+        "vida_maxima": 120,
+        "vida": 120,
+        "mana_maxima": 60,
+        "mana": 60,
+        "ataque_base": 7,
+        "defesa_base": 0,
+        "inventario": [
+            {
+                "nome": "Anel com Emblema Apagado",
+                "tipo": "misterio",
+                "valor": 0
+            },
+            {
+                "nome": "Poção de Cura",
+                "tipo": "cura",
+                "valor": 50
+            }
+        ],
+        "arma_equipada": {
+            "nome": "Espada Curta de Ferro",
+            "bonus": 15
+        },
+        "armadura_equipada": {
+            "nome": "Broquel de Madeira",
+            "bonus": 2
+        },
+        "dinheiro": {
+            "cobre": 15,
+            "prata": 1,
+            "ouro": 0,
+            "platina": 0
+        },
+        "progresso": {
+            "estatua_vasculhada": true,
+            "espada_encontrada": true,
+            "diario_lido": true,
+            "guardiao_morto": true
+        },
+        "xp": 20,
+        "xp_necessario": 150,
+        "pontos_habilidade": 0,
+        "habilidades": [
+            "Golpe Pesado"
+        ]
+    },
+    "sala_atual": "acampamento"
+}

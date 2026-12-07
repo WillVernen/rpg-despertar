@@ -34,7 +34,7 @@
   - Ler: `core/utils.py`, `core/menu.py`, `core/combate.py` · Pronto: combate testável sem monkeypatch de `input`.
 - [x] **3.2 [O]** Catálogos em `core/dados/`: `itens.py`, `inimigos.py`, `habilidades.py` com **IDs estáveis**. Inventário vira `{id: qtd}`. Dinheiro vira inteiro em cobre (exibição em PO/PP/PC). Remover `print` de `entidades.py`.
   - Ler: `core/entidades.py`, `core/habilidades.py`, `core/loja.py` · Pronto: nenhum dicionário de item/inimigo literal fora de `core/dados/`.
-- [ ] **3.3 [O]** Save v2: campo `versao`, atributo `genero` no `Jogador` (saves v1 entram como masculino), função `migrar_v1_para_v2`, caminho absoluto, autosave por checkpoint. Testar com o `savegame.json` atual (v1).
+- [x] **3.3 [O]** Save v2: campo `versao`, atributo `genero` no `Jogador` (saves v1 entram como masculino), função `migrar_v1_para_v2`, caminho absoluto, autosave por checkpoint. Testar com o `savegame.json` atual (v1).
   - Ler: `core/save.py`, `core/entidades.py` (to/from_dict) · Pronto: save v1 antigo carrega corretamente; testes de migração.
 - [ ] **3.4 [O]** Quebrar `exploracao.py` → `core/cenas/{__init__,comum,masmorra,floresta}.py`. Registro `CENAS = {id: funcao}` no lugar do if/elif. Status e menu do personagem só em `comum.py`. Remover comentários `# NOVO`/`# ATUALIZADO`.
   - Ler: `core/exploracao.py` · Pronto: nenhum arquivo > 300 linhas; jogo completo jogável do início ao lobo.
@@ -74,4 +74,4 @@
 - Opções em ordem de custo: Textual (+ `textual-serve` para navegador) → PyScript/Pyodide → reescrita web. Áudio só se a plataforma for gráfica.
 
 ---
-**Estado atual:** 3.2 concluída (próxima: 3.3) · 5.1 concluída · Última atualização: 07/12/2026
+**Estado atual:** 3.3 concluída (próxima: 3.4) · 5.1 concluída · Última atualização: 07/12/2026

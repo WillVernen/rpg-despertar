@@ -725,10 +725,28 @@ def resolver_vitoria_lobo(heroi, inimigo_derrotado):
     input("\n(Pressione ENTER para continuar a exploração...)")
 
 
+CHECKPOINTS = {
+    "bifurcacao",
+    "porta_madeira",
+    "escadaria",
+    "salao_alagado",
+    "enigma_porta",
+    "superficie",
+    "floresta_inicio",
+    "acampamento",
+    "trilha_lobos",
+}
+
+
 def iniciar_exploracao(heroi, sala_inicial="bifurcacao"):
     sala_atual = sala_inicial
+    ultimo_checkpoint = None
 
     while heroi.esta_vivo():
+        if sala_atual != ultimo_checkpoint and sala_atual in CHECKPOINTS:
+            salvar_jogo(heroi, sala_atual)
+            ultimo_checkpoint = sala_atual
+
         if sala_atual == "bifurcacao":
             sala_atual = cena_bifurcacao(heroi)
 
