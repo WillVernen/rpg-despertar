@@ -3,6 +3,8 @@ Catálogo de itens. A chave é o ID estável (usado no inventário e no save).
 
 Tipos:
     "cura" / "mana"   consumíveis: `valor` = HP / MP recuperados
+    "dano"            consumível só de combate: `valor` = dano base (rola variação e
+                      crítico), `elemento` (padrão "fisico"), `ignorar_defesa` opcional
     "equipamento"     vai num slot (`slot` em SLOTS); `bonus` = {atributo: valor}
                       com atributo em ATRIBUTOS_BONUS. `oculto` (opcional) =
                       {"flag", "bonus", "descricao"}: efeito que só vale (e só
@@ -20,6 +22,14 @@ PILHA_PADRAO = 10
 ITENS = {
     "pocao_cura": {"nome": "Poção de Cura", "tipo": "cura", "valor": 50, "preco": 20},
     "pocao_mana": {"nome": "Poção de Mana", "tipo": "mana", "valor": 30, "preco": 25},
+    "oleo_solar": {
+        "nome": "Frasco de Óleo Solar",
+        "tipo": "dano",
+        "valor": 60,
+        "elemento": "fogo",
+        "ignorar_defesa": True,
+        "pilha_max": 3,
+    },
     "anel_emblema_apagado": {
         "nome": "Anel com Emblema Apagado",
         "tipo": "equipamento",
@@ -86,6 +96,9 @@ def descricao(item_id, progresso=None):
         return f"Cura {item['valor']} HP"
     if item["tipo"] == "mana":
         return f"Recupera {item['valor']} MP"
+    if item["tipo"] == "dano":
+        elemento = item.get("elemento", "fisico").replace("fisico", "físico")
+        return f"Causa {item['valor']} de dano de {elemento} (só em combate)"
     if item["tipo"] == "equipamento":
         partes = [SLOTS[item["slot"]]]
         if item.get("bonus"):

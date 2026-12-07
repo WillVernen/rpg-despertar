@@ -156,8 +156,11 @@ def escolher_acao_inimigo(inimigo, rng=random):
 
 
 def executar_acao_inimigo(inimigo, heroi, acao, reducao=0.0, rng=random):
-    """Aplica a ação sorteada no herói. Devolve (dano_causado, critico)."""
-    valor = inimigo.calcular_ataque() * acao.get("multiplicador", 1.0)
+    """Aplica a ação sorteada no herói. Devolve (dano_causado, critico). Multiplicador 0: sem golpe."""
+    multiplicador = acao.get("multiplicador", 1.0)
+    if multiplicador <= 0:
+        return 0, False
+    valor = inimigo.calcular_ataque() * multiplicador
     return golpear(
         inimigo,
         heroi,
@@ -170,10 +173,11 @@ def executar_acao_inimigo(inimigo, heroi, acao, reducao=0.0, rng=random):
 
 
 def resolver_turno_inimigo(inimigo, heroi, acao, defendendo=False, rng=random):
-    """Vez do inimigo: perde a vez se atordoado; senão golpeia e tenta aplicar o status da ação
-    (a guarda de quem defende impede o status).
+    """Vez do inimigo: perde a vez se atordoado; senão golpeia, tenta aplicar o status da ação
+    e tenta roubar (a guarda de quem defende impede o status e o roubo).
 
-    Devolve {"atordoado", "dano", "critico", "status", "status_bloqueado"}.
+    Devolve {"atordoado", "dano", "critico", "status", "status_bloqueado", "roubado",
+    "roubo_bloqueado"}.
     """
     resultado = {
         "atordoado": False,
@@ -181,6 +185,8 @@ def resolver_turno_inimigo(inimigo, heroi, acao, defendendo=False, rng=random):
         "critico": False,
         "status": None,
         "status_bloqueado": False,
+        "roubado": None,
+        "roubo_bloqueado": False,
     }
     if perde_a_vez(inimigo):
         resultado["atordoado"] = True
@@ -195,7 +201,93 @@ def resolver_turno_inimigo(inimigo, heroi, acao, defendendo=False, rng=random):
             resultado["status_bloqueado"] = True
         elif aplicar_status(heroi, efeito, rng):
             resultado["status"] = efeito["id"]
+    if acao.get("roubar") and heroi.esta_vivo():
+        if defendendo:
+            resultado["roubo_bloqueado"] = True
+        else:
+            resultado["roubado"] = roubar(inimigo, heroi, acao["roubar"])
     return resultado
+
+
+def roubar(inimigo, heroi, alvos):
+    """Leva o primeiro item de `alvos` que o herói possuir. Devolve o item_id ou None."""
+    for item_id in alvos:
+        if heroi.possui(item_id) and heroi.perder_item(item_id):
+            inimigo.itens_roubados.append(item_id)
+            return item_id
+    return None
+
+
+def usar_item_de_dano(heroi, alvo, item_id, rng=random):
+    """Consome o item (tipo "dano") e o arremessa no alvo. Devolve (dano_causado, critico)."""
+    item = itens.ITENS[item_id]
+    heroi.remover_item(item_id)
+    return golpear(
+        heroi,
+        alvo,
+        item["valor"],
+        ignorar_defesa=item.get("ignorar_defesa", False),
+        elemento=item.get("elemento", "fisico"),
+        rng=rng,
+    )
+
+
+# --- regras das lutas do roteiro: modificadores, eventos por turno, fuga ---
+
+EFEITOS_EVENTO = {"expor": lambda inimigo: setattr(inimigo, "exposto", True)}
+
+
+def aplicar_modificadores(inimigo, progresso):
+    """Ativa os modificadores do inimigo cujas flags estão no progresso. Devolve os ativados."""
+    inimigo.bonus, inimigo.ativos = {}, []
+    ativados = [m for m in inimigo.modificadores if (progresso or {}).get(m["flag"])]
+    for mod in ativados:
+        for atributo, valor in mod.get("bonus", {}).items():
+            inimigo.bonus[atributo] = inimigo.bonus.get(atributo, 0) + valor
+        inimigo.ativos.append(mod["nome"])
+    return ativados
+
+
+def _dispara(evento, turno, inimigo):
+    if "a_cada" in evento:
+        return turno % evento["a_cada"] == 0
+    if evento["id"] in inimigo.eventos_disparados:
+        return False
+    if "turno" in evento:
+        return turno == evento["turno"]
+    if "vida_abaixo" in evento:
+        return inimigo.vida <= inimigo.vida_maxima * evento["vida_abaixo"]
+    return False
+
+
+def iniciar_turno(inimigo, turno):
+    """Dispara os eventos do turno e aplica os efeitos deles. Devolve os eventos disparados."""
+    disparados = [e for e in inimigo.eventos if _dispara(e, turno, inimigo)]
+    for evento in disparados:
+        inimigo.eventos_disparados.add(evento["id"])
+        if evento.get("efeito"):
+            EFEITOS_EVENTO[evento["efeito"]](inimigo)
+    return disparados
+
+
+def avisos_do_turno(inimigo, turno):
+    """Avisos dos eventos marcados (a_cada/turno) que disparam no turno seguinte."""
+    return [
+        e["aviso"]
+        for e in inimigo.eventos
+        if e.get("aviso") and "vida_abaixo" not in e and _dispara(e, turno + 1, inimigo)
+    ]
+
+
+def encerrar_rodada(heroi, inimigo):
+    """Sangramentos do fim da rodada e fim dos efeitos de evento. Devolve (dano_heroi, dano_inimigo)."""
+    inimigo.exposto = False
+    return sangrar(heroi), sangrar(inimigo)
+
+
+def inimigo_foge(inimigo):
+    """O inimigo com `foge_com` foge ao chegar nessa fração da vida (mesmo que ela zere)."""
+    return inimigo.foge_com is not None and inimigo.vida <= inimigo.vida_maxima * inimigo.foge_com
 
 
 def _txt_critico(critico):
@@ -217,6 +309,10 @@ def _txt_status(personagem):
     return " [" + ", ".join(STATUS[s] for s in personagem.status) + "]"
 
 
+def _txt_ativos(inimigo):
+    return "".join(f" [{nome}]" for nome in inimigo.ativos)
+
+
 def _txt_fraquezas(inimigo):
     fraquezas, resistencias = fraquezas_e_resistencias(inimigo)
     return (
@@ -226,7 +322,9 @@ def _txt_fraquezas(inimigo):
 
 
 def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
-    """Conduz a luta. Devolve "vitoria", "derrota" ou "fuga". Status somem ao fim da luta."""
+    """Conduz a luta. Devolve "vitoria", "derrota", "fuga" (o herói fugiu) ou "inimigo_fugiu"
+    (inimigo com `foge_com`; o que ele roubou fica em `inimigo.itens_roubados`).
+    Status somem ao fim da luta."""
     heroi.status.clear()
     try:
         return _lutar(heroi, inimigo, batalha_tutorial, emboscada)
@@ -254,11 +352,19 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
             f"Um(a) {nome_inimigo_display} surge das sombras e bloqueia o seu caminho!"
         )
 
+    for mod in aplicar_modificadores(inimigo, getattr(heroi, "progresso", {})):
+        ui.narrar(f"[{mod['nome']}] {mod['texto']}")
+
     turno = 1
+    turno_iniciado = 0
     intencao = escolher_acao_inimigo(inimigo)
 
-    while heroi.esta_vivo() and inimigo.esta_vivo():
+    while heroi.esta_vivo() and inimigo.esta_vivo() and not inimigo_foge(inimigo):
         nome_inimigo_display = inimigo.nome_exibido()
+        if turno_iniciado != turno:
+            turno_iniciado = turno
+            for evento in iniciar_turno(inimigo, turno):
+                ui.narrar(evento["texto"])
 
         ui.mostrar()
         ui.cabecalho(f"TURNO {turno}")
@@ -268,13 +374,18 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
         )
         if inimigo.analisado:
             ui.mostrar(
-                f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP{_txt_status(inimigo)}"
+                f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP"
+                f"{_txt_status(inimigo)}{_txt_ativos(inimigo)}"
             )
             ui.mostrar(f" {_txt_fraquezas(inimigo)}")
         else:
-            ui.mostrar(f" {nome_inimigo_display}: ???/??? HP{_txt_status(inimigo)}")
+            ui.mostrar(
+                f" {nome_inimigo_display}: ???/??? HP{_txt_status(inimigo)}{_txt_ativos(inimigo)}"
+            )
         ui.separador()
         ui.mostrar(f" > {intencao['intencao']}")
+        for aviso in avisos_do_turno(inimigo, turno):
+            ui.mostrar(f" > {aviso}")
 
         turno_gasto = False
         defendendo = False
@@ -402,11 +513,21 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
                 continue
 
             item_id = lista[int(escolha_item) - 1][0]
-            if not heroi.pode_usar_item(item_id):
+            if not heroi.pode_usar_item(item_id, em_combate=True):
                 ui.narrar(heroi.usar_item(item_id))
                 ui.pausar(VOLTAR_BATALHA)
                 continue
-            ui.narrar(heroi.usar_item(item_id))
+            if itens.ITENS[item_id]["tipo"] == "dano":
+                elemento = itens.ITENS[item_id].get("elemento", "fisico")
+                dano_causado, critico = usar_item_de_dano(heroi, inimigo, item_id)
+                ui.narrar(
+                    f"Você arremessa o {itens.nome(item_id)} no(a) {nome_inimigo_display}: "
+                    f"{dano_causado} de dano de {ELEMENTOS[elemento]}!"
+                    + _txt_critico(critico)
+                    + _txt_afinidade(inimigo, elemento)
+                )
+            else:
+                ui.narrar(heroi.usar_item(item_id))
             turno_gasto = True
 
         elif escolha == "6":
@@ -422,12 +543,13 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
             ui.mostrar(f"É um(a) {inimigo.nome} (Level {inimigo.level})!")
             ui.mostrar(f"HP Atual: {inimigo.vida}/{inimigo.vida_maxima}")
             ui.mostrar(
-                f"Força de Ataque: {inimigo.ataque_base} | Defesa: {inimigo.defesa_base}"
+                f"Força de Ataque: {inimigo.calcular_ataque()} | "
+                f"Defesa: {inimigo.calcular_defesa()}"
             )
             ui.mostrar(_txt_fraquezas(inimigo))
             turno_gasto = True
 
-        if inimigo.esta_vivo() and turno_gasto:
+        if inimigo.esta_vivo() and turno_gasto and not inimigo_foge(inimigo):
             time.sleep(1)
             _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display)
             intencao = escolher_acao_inimigo(inimigo)
@@ -436,16 +558,21 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
             _fim_da_rodada(heroi, inimigo, nome_inimigo_display)
             turno += 1
 
-    if heroi.esta_vivo():
-        ui.narrar("\n" + inimigo.msg_derrota)
+    if not heroi.esta_vivo():
+        ui.narrar(
+            "\nSua visão escurece... O frio do chão é a última coisa que você sente antes do fim."
+        )
         time.sleep(3)
-        return "vitoria"
+        return "derrota"
 
-    ui.narrar(
-        "\nSua visão escurece... O frio do chão é a última coisa que você sente antes do fim."
-    )
+    if inimigo_foge(inimigo):
+        ui.narrar("\n" + inimigo.msg_fuga)
+        time.sleep(3)
+        return "inimigo_fugiu"
+
+    ui.narrar("\n" + inimigo.msg_derrota)
     time.sleep(3)
-    return "derrota"
+    return "vitoria"
 
 
 def _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display):
@@ -456,11 +583,19 @@ def _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display):
         )
         return
     texto = f"\nO(A) {nome_inimigo_display} {intencao['golpe']}"
-    if defendendo:
+    if intencao.get("multiplicador", 1.0) <= 0:
+        texto += "."
+    elif defendendo:
         texto += f", mas sua guarda absorve parte do impacto: {resultado['dano']} de dano."
     else:
         texto += f", causando {resultado['dano']} de dano!"
     ui.narrar(texto + _txt_critico(resultado["critico"]))
+    if resultado["roubado"]:
+        ui.narrar(f"Quando você percebe, o {itens.nome(resultado['roubado'])} já não está com você!")
+    elif resultado["roubo_bloqueado"]:
+        ui.narrar("Sua guarda firme não deixa brecha: a mão que vinha em sua direção se fecha no vazio.")
+    elif intencao.get("roubar"):
+        ui.narrar(f"O(A) {nome_inimigo_display} não encontra nada que lhe interesse.")
     if resultado["status"] == "sangramento":
         ui.narrar("O ferimento é fundo. Você começa a sangrar!")
     elif resultado["status"] == "atordoado":
@@ -471,10 +606,9 @@ def _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display):
 
 
 def _fim_da_rodada(heroi, inimigo, nome_inimigo_display):
-    dano = sangrar(heroi)
-    if dano:
-        ui.narrar(f"Você perde {dano} HP com o sangramento.")
-    dano = sangrar(inimigo)
+    dano_heroi, dano = encerrar_rodada(heroi, inimigo)
+    if dano_heroi:
+        ui.narrar(f"Você perde {dano_heroi} HP com o sangramento.")
     if dano:
         ui.narrar(f"O(A) {nome_inimigo_display} perde {dano} HP com o sangramento.")
 

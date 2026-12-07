@@ -95,6 +95,15 @@ class Jogador(Personagem):
         """Tem o item no inventário ou equipado."""
         return self.tem_item(item_id) or item_id in self.equipamento.values()
 
+    def perder_item(self, item_id):
+        """Tira 1 unidade do item, equipado ou no inventário (o equipado vai primeiro)."""
+        for slot, equipado in self.equipamento.items():
+            if equipado == item_id:
+                self.equipamento[slot] = None
+                self.mana = min(self.mana, self.mana_maxima)
+                return True
+        return self.remover_item(item_id)
+
     def bonus_equipamento(self, atributo):
         return sum(
             itens.bonus(item_id, self.progresso).get(atributo, 0)
@@ -163,8 +172,10 @@ class Jogador(Personagem):
             lista.append((item_id, f"{itens.nome(item_id)}{sufixo} ({descricao})"))
         return lista
 
-    def pode_usar_item(self, item_id):
-        return self.tem_item(item_id) and itens.ITENS[item_id]["tipo"] in ("cura", "mana")
+    def pode_usar_item(self, item_id, em_combate=False):
+        """Cura e mana valem sempre; itens de dano só em combate (contra um alvo)."""
+        usaveis = ("cura", "mana", "dano") if em_combate else ("cura", "mana")
+        return self.tem_item(item_id) and itens.ITENS[item_id]["tipo"] in usaveis
 
     def recuperar_mana(self, quantidade):
         anterior = self.mana
@@ -317,14 +328,36 @@ class Inimigo(Personagem):
         nome_conhecido=False,
         acoes=None,
         afinidades=None,
+        eventos=None,
+        modificadores=None,
+        foge_com=None,
+        msg_fuga="A criatura recua e desaparece antes que você a alcance.",
     ):
         super().__init__(nome, level, vida_maxima, ataque_base, defesa_base)
         self.acoes = list(acoes or [])
         self.afinidades = dict(afinidades or {})  # {elemento: multiplicador}
+        self.eventos = list(eventos or [])
+        self.modificadores = list(modificadores or [])
+        self.foge_com = foge_com  # fração da vida em que foge (None: luta até o fim)
+        self.msg_fuga = msg_fuga
         self.analisado = False
         self.xp_recompensa = xp_recompensa
         self.msg_derrota = msg_derrota
         self.nome_conhecido = nome_conhecido
+        # estado da luta
+        self.bonus = {}  # {"ataque"|"defesa": valor} vindo dos modificadores ativos
+        self.ativos = []  # nomes dos modificadores ativos ("Em Guarda")
+        self.exposto = False  # defesa 0 nesta rodada (ex.: luz do Farol)
+        self.eventos_disparados = set()
+        self.itens_roubados = []
+
+    def calcular_ataque(self):
+        return self.ataque_base + self.bonus.get("ataque", 0)
+
+    def calcular_defesa(self):
+        if self.exposto:
+            return 0
+        return self.defesa_base + self.bonus.get("defesa", 0)
 
     def nome_exibido(self):
         if self.analisado or self.nome_conhecido:

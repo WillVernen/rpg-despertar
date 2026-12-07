@@ -8,9 +8,23 @@ Cada ação de inimigo:
     intencao        texto mostrado no turno ANTERIOR ao golpe (o jogador pode reagir)
     golpe           completa "O(A) <inimigo> ..." quando a ação acontece
     status          opcional: {"id", "turnos", "chance"} aplicado no herói (Defender evita)
+    roubar          opcional: lista de item_ids, em ordem de preferência; leva o primeiro
+                    que o herói possuir (equipado ou no inventário). Defender evita.
+                    Com multiplicador 0 a ação não causa dano.
 
 `afinidades` multiplica o dano recebido por elemento ("fisico", "fogo", "sombra"):
 > 1 é fraqueza, < 1 é resistência, ausente vale 1. "Analisar" revela.
+
+Opcionais da luta (ver core/combate.py):
+    eventos         [{"id", "texto", gatilho, "aviso"?, "efeito"?}] com gatilho
+                    "a_cada": N (turnos N, 2N, ...), "turno": N (uma vez) ou
+                    "vida_abaixo": fração (uma vez, vida do inimigo). `aviso` aparece
+                    no turno anterior (só a_cada/turno). `efeito` em EFEITOS_EVENTO
+                    ("expor": defesa do inimigo cai a 0 naquela rodada).
+    modificadores   [{"flag", "nome", "bonus": {"ataque"|"defesa": n}, "texto"}]:
+                    valem se a flag estiver em `heroi.progresso` ao começar a luta.
+    foge_com        fração da vida (ex.: 0.5) em que o inimigo foge; a luta termina
+                    em "inimigo_fugiu". `msg_fuga` narra a fuga.
 """
 
 from core.entidades import Inimigo
