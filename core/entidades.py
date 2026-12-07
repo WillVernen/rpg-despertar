@@ -48,12 +48,11 @@ class Jogador(Personagem):
         super().__init__(nome, level=1, vida_maxima=100, ataque_base=5, defesa_base=0)
         self.genero = genero
 
-        self.mana_maxima = 50
+        self.mana_maxima_base = 50
         self.mana = 50
 
         self.inventario = {}  # {item_id: quantidade}
-        self.arma_equipada = None  # item_id
-        self.armadura_equipada = None  # item_id
+        self.equipamento = {slot: None for slot in itens.SLOTS}  # {slot: item_id}
         self.dinheiro = 0  # em peças de cobre
         self.progresso = {}
 
@@ -64,21 +63,58 @@ class Jogador(Personagem):
 
     # --- equipamento ---
 
-    def equipar_arma(self, item_id):
-        self.arma_equipada = item_id
+    def equipar(self, item_id):
+        """
+        Põe o item no slot dele. Se estiver no inventário, sai de lá; se não, foi
+        pego direto do cenário. O item que ocupava o slot volta ao inventário.
+        Devolve o item_id substituído (ou None).
+        """
+        slot = itens.ITENS[item_id]["slot"]
+        if self.tem_item(item_id):
+            self.remover_item(item_id)
+        anterior = self.equipamento.get(slot)
+        self.equipamento[slot] = item_id
+        if anterior:
+            self.adicionar_item(anterior)
+        self.mana = min(self.mana, self.mana_maxima)
+        return anterior
 
-    def equipar_armadura(self, item_id):
-        self.armadura_equipada = item_id
+    def desequipar(self, slot):
+        """Tira o item do slot e o devolve ao inventário. Devolve o item_id (ou None)."""
+        item_id = self.equipamento.get(slot)
+        if item_id:
+            self.equipamento[slot] = None
+            self.adicionar_item(item_id)
+            self.mana = min(self.mana, self.mana_maxima)
+        return item_id
+
+    def equipado(self, slot):
+        return self.equipamento.get(slot)
+
+    def possui(self, item_id):
+        """Tem o item no inventário ou equipado."""
+        return self.tem_item(item_id) or item_id in self.equipamento.values()
+
+    def bonus_equipamento(self, atributo):
+        return sum(
+            itens.bonus(item_id, self.progresso).get(atributo, 0)
+            for item_id in self.equipamento.values()
+            if item_id
+        )
 
     def calcular_ataque(self):
-        if self.arma_equipada:
-            return self.ataque_base + itens.ITENS[self.arma_equipada]["bonus"]
-        return self.ataque_base
+        return self.ataque_base + self.bonus_equipamento("ataque")
 
     def calcular_defesa(self):
-        if self.armadura_equipada:
-            return self.defesa_base + itens.ITENS[self.armadura_equipada]["bonus"]
-        return self.defesa_base
+        return self.defesa_base + self.bonus_equipamento("defesa")
+
+    @property
+    def mana_maxima(self):
+        return self.mana_maxima_base + self.bonus_equipamento("mana_maxima")
+
+    @mana_maxima.setter
+    def mana_maxima(self, valor):
+        self.mana_maxima_base = valor - self.bonus_equipamento("mana_maxima")
 
     def calcular_poder(self):
         """Atributo das magias e curas: metade da mana máxima."""
@@ -97,8 +133,15 @@ class Jogador(Personagem):
 
     # --- inventário ---
 
+    def espaco_na_pilha(self, item_id):
+        return max(0, itens.pilha_max(item_id) - self.inventario.get(item_id, 0))
+
     def adicionar_item(self, item_id, quantidade=1):
-        self.inventario[item_id] = self.inventario.get(item_id, 0) + quantidade
+        """Empilha até o limite do item. Devolve quantos couberam."""
+        cabem = min(quantidade, self.espaco_na_pilha(item_id))
+        if cabem:
+            self.inventario[item_id] = self.inventario.get(item_id, 0) + cabem
+        return cabem
 
     def remover_item(self, item_id, quantidade=1):
         if self.inventario.get(item_id, 0) < quantidade:
@@ -116,20 +159,29 @@ class Jogador(Personagem):
         lista = []
         for item_id, qtd in self.inventario.items():
             sufixo = f" x{qtd}" if qtd > 1 else ""
-            lista.append((item_id, f"{itens.nome(item_id)}{sufixo} ({itens.descricao(item_id)})"))
+            descricao = itens.descricao(item_id, self.progresso)
+            lista.append((item_id, f"{itens.nome(item_id)}{sufixo} ({descricao})"))
         return lista
 
     def pode_usar_item(self, item_id):
-        return self.tem_item(item_id) and itens.ITENS[item_id]["tipo"] == "cura"
+        return self.tem_item(item_id) and itens.ITENS[item_id]["tipo"] in ("cura", "mana")
+
+    def recuperar_mana(self, quantidade):
+        anterior = self.mana
+        self.mana = min(self.mana + quantidade, self.mana_maxima)
+        return self.mana - anterior
 
     def usar_item(self, item_id):
         if not self.tem_item(item_id):
             return "Item inválido."
         item = itens.ITENS[item_id]
-        if item["tipo"] != "cura":
+        if not self.pode_usar_item(item_id):
             return f"Você não pode usar {item['nome']} agora."
-        vida_recuperada = self.curar(item["valor"])
         self.remover_item(item_id)
+        if item["tipo"] == "mana":
+            recuperada = self.recuperar_mana(item["valor"])
+            return f"Você bebe a {item['nome']} e recupera {recuperada} de MP!"
+        vida_recuperada = self.curar(item["valor"])
         return f"Você bebe a {item['nome']} e recupera {vida_recuperada} de HP!"
 
     def ganhar_xp(self, quantidade):
@@ -164,13 +216,12 @@ class Jogador(Personagem):
             "level": self.level,
             "vida_maxima": self.vida_maxima,
             "vida": self.vida,
-            "mana_maxima": self.mana_maxima,
+            "mana_maxima": self.mana_maxima_base,
             "mana": self.mana,
             "ataque_base": self.ataque_base,
             "defesa_base": self.defesa_base,
             "inventario": dict(self.inventario),
-            "arma_equipada": self.arma_equipada,
-            "armadura_equipada": self.armadura_equipada,
+            "equipamento": dict(self.equipamento),
             "dinheiro": self.dinheiro,
             "progresso": self.progresso,
             "xp": self.xp,
@@ -185,15 +236,14 @@ class Jogador(Personagem):
         jogador.level = data["level"]
         jogador.vida_maxima = data["vida_maxima"]
         jogador.vida = data["vida"]
-        jogador.mana_maxima = data.get("mana_maxima", 50)
+        jogador.mana_maxima_base = data.get("mana_maxima", 50)
         jogador.mana = data.get("mana", 50)
         jogador.ataque_base = data["ataque_base"]
         jogador.defesa_base = data["defesa_base"]
         jogador.inventario = _migrar_inventario(data.get("inventario", {}))
-        jogador.arma_equipada = _migrar_equipamento(data.get("arma_equipada"))
-        jogador.armadura_equipada = _migrar_equipamento(data.get("armadura_equipada"))
         jogador.dinheiro = _migrar_dinheiro(data.get("dinheiro", 0))
         jogador.progresso = data.get("progresso", {})
+        jogador.equipamento.update(_migrar_slots(data))
         jogador.xp = data.get("xp", 0)
         jogador.xp_necessario = data.get("xp_necessario", 100)
         jogador.pontos_habilidade = data.get("pontos_habilidade", 0)
@@ -221,6 +271,22 @@ def _migrar_equipamento(valor):
     if isinstance(valor, dict):
         return itens.id_por_nome(valor["nome"])
     return valor if valor in itens.ITENS else None
+
+
+def _migrar_slots(data):
+    """{slot: item_id} do save; aceita o formato antigo `arma_equipada`/`armadura_equipada`."""
+    if "equipamento" in data:
+        bruto = data["equipamento"]
+    else:
+        bruto = {
+            "arma": _migrar_equipamento(data.get("arma_equipada")),
+            "armadura": _migrar_equipamento(data.get("armadura_equipada")),
+        }
+    return {
+        slot: item_id
+        for slot, item_id in bruto.items()
+        if slot in itens.SLOTS and item_id in itens.ITENS
+    }
 
 
 def _migrar_dinheiro(valor):

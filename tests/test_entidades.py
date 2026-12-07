@@ -1,6 +1,6 @@
 import pytest
 
-from core.dados import moedas
+from core.dados import itens, moedas
 from core.entidades import Inimigo, Jogador, Personagem
 
 
@@ -44,7 +44,7 @@ def test_receber_dano_nao_deixa_vida_negativa():
 
 
 def test_receber_dano_considera_armadura(heroi):
-    heroi.equipar_armadura("broquel_madeira")  # +2 → 10 * 10/12 = 8,3
+    heroi.equipar("broquel_madeira")  # +2 → 10 * 10/12 = 8,3
     assert heroi.receber_dano(10) == 8
     assert heroi.vida == 92
 
@@ -157,10 +157,82 @@ def test_usar_item_que_nao_tem(heroi):
 
 
 def test_equipamento_usa_bonus_do_catalogo(heroi):
-    heroi.equipar_arma("espada_curta_ferro")
-    heroi.equipar_armadura("broquel_madeira")
+    heroi.equipar("espada_curta_ferro")
+    heroi.equipar("broquel_madeira")
     assert heroi.calcular_ataque() == 5 + 15
     assert heroi.calcular_defesa() == 2
+
+
+def test_equipar_do_inventario_devolve_o_anterior(heroi):
+    heroi.equipar("viga_madeira")  # pega do cenário: não estava no inventário
+    heroi.adicionar_item("espada_curta_ferro")
+    assert heroi.equipar("espada_curta_ferro") == "viga_madeira"
+    assert heroi.equipado("arma") == "espada_curta_ferro"
+    assert heroi.inventario == {"viga_madeira": 1}
+
+
+def test_desequipar_volta_ao_inventario(heroi):
+    heroi.equipar("broquel_madeira")
+    assert heroi.desequipar("armadura") == "broquel_madeira"
+    assert heroi.equipado("armadura") is None
+    assert heroi.calcular_defesa() == 0
+    assert heroi.tem_item("broquel_madeira")
+    assert heroi.desequipar("armadura") is None
+
+
+def test_anel_e_acessorio_com_efeito_oculto(heroi):
+    heroi.adicionar_item("anel_emblema_apagado")
+    heroi.equipar("anel_emblema_apagado")
+    assert heroi.equipado("acessorio") == "anel_emblema_apagado"
+    assert not heroi.tem_item("anel_emblema_apagado")
+    assert heroi.possui("anel_emblema_apagado")
+    assert heroi.calcular_defesa() == 0
+    assert "desconhecido" in itens.descricao("anel_emblema_apagado", heroi.progresso)
+
+    heroi.progresso["anel_revelado"] = True
+    assert heroi.calcular_defesa() == 3
+    assert "Defesa +3" in itens.descricao("anel_emblema_apagado", heroi.progresso)
+
+
+def test_bonus_de_mana_maxima_do_acessorio(heroi, monkeypatch):
+    monkeypatch.setitem(
+        itens.ITENS,
+        "amuleto_teste",
+        {"nome": "Amuleto", "tipo": "equipamento", "slot": "acessorio", "bonus": {"mana_maxima": 10}},
+    )
+    heroi.equipar("amuleto_teste")
+    assert heroi.mana_maxima == 60
+    heroi.mana_maxima += 10  # subir de nível mexe só na base
+    assert heroi.mana_maxima_base == 60
+    heroi.mana = heroi.mana_maxima
+    heroi.desequipar("acessorio")
+    assert heroi.mana == heroi.mana_maxima == 60
+    assert heroi.to_dict()["mana_maxima"] == 60
+
+
+# --- empilhamento e poção de mana ---
+
+
+def test_pilha_tem_limite(heroi):
+    assert heroi.adicionar_item("pocao_cura", 8) == 8
+    assert heroi.adicionar_item("pocao_cura", 5) == itens.PILHA_PADRAO - 8
+    assert heroi.inventario["pocao_cura"] == itens.PILHA_PADRAO
+    assert heroi.adicionar_item("pocao_cura") == 0
+    heroi.adicionar_item("olho_safira", 3)
+    assert heroi.inventario["olho_safira"] == 1
+
+
+def test_pocao_de_mana_recupera_mp(heroi):
+    heroi.mana = 10
+    heroi.adicionar_item("pocao_mana")
+    assert heroi.pode_usar_item("pocao_mana")
+    mensagem = heroi.usar_item("pocao_mana")
+    assert "30 de MP" in mensagem
+    assert heroi.mana == 40
+    heroi.adicionar_item("pocao_mana")
+    heroi.usar_item("pocao_mana")
+    assert heroi.mana == heroi.mana_maxima
+    assert not heroi.tem_item("pocao_mana")
 
 
 # --- to_dict / from_dict ---
@@ -171,8 +243,8 @@ def test_to_dict_from_dict_ida_e_volta(heroi):
     heroi.receber_dano(15)
     heroi.mana = 12
     heroi.adicionar_item("pocao_cura", 2)
-    heroi.equipar_arma("viga_madeira")
-    heroi.equipar_armadura("broquel_madeira")
+    heroi.equipar("viga_madeira")
+    heroi.equipar("broquel_madeira")
     heroi.adicionar_dinheiro(70)
     heroi.progresso = {"lobo_derrotado": True}
     heroi.habilidades = ["golpe_pesado"]
@@ -220,8 +292,9 @@ def test_from_dict_converte_formato_antigo():
     }
     heroi = Jogador.from_dict(dados)
     assert heroi.inventario == {"anel_emblema_apagado": 1, "pocao_cura": 2}
-    assert heroi.arma_equipada == "espada_curta_ferro"
-    assert heroi.armadura_equipada == "broquel_madeira"
+    assert heroi.equipado("arma") == "espada_curta_ferro"
+    assert heroi.equipado("armadura") == "broquel_madeira"
+    assert heroi.equipado("acessorio") is None
     assert heroi.calcular_ataque() == 7 + 15
     assert heroi.dinheiro == 15 + 10 + 200 + 1000
     assert heroi.habilidades == ["golpe_pesado", "folego_renovado"]

@@ -37,7 +37,7 @@ def iniciar_jogo():
             limpar_tela()
             nome_personagem = introducao(pular=pular)
             heroi = Jogador(nome=nome_personagem)
-            heroi.equipar_arma("viga_madeira")
+            heroi.equipar("viga_madeira")
             esqueleto = criar_inimigo("esqueleto")
 
             limpar_tela()

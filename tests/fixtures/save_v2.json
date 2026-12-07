@@ -1,0 +1,24 @@
+{
+    "versao": 2,
+    "heroi": {
+        "nome": "Lia",
+        "genero": "feminino",
+        "level": 3,
+        "vida_maxima": 140,
+        "vida": 90,
+        "mana_maxima": 70,
+        "mana": 40,
+        "ataque_base": 9,
+        "defesa_base": 0,
+        "inventario": {"anel_emblema_apagado": 1, "pocao_cura": 2, "dente_lobo": 1},
+        "arma_equipada": "espada_curta_ferro",
+        "armadura_equipada": "broquel_madeira",
+        "dinheiro": 145,
+        "progresso": {"anel_obtido": true, "guardiao_morto": true},
+        "xp": 40,
+        "xp_necessario": 225,
+        "pontos_habilidade": 1,
+        "habilidades": ["golpe_pesado", "chama_sombria"]
+    },
+    "sala_atual": "floresta"
+}

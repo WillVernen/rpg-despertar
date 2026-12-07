@@ -103,7 +103,7 @@ def cena_porta_madeira(heroi):
             escrever_texto("Porém, você encontra uma Espada Curta de Ferro em condições aceitáveis.")
             escrever_texto("É muito melhor que sua viga de madeira.")
 
-            heroi.equipar_arma("espada_curta_ferro")
+            heroi.equipar("espada_curta_ferro")
             heroi.progresso["espada_encontrada"] = True
 
             print(f"\nVocê equipou a Espada Curta de Ferro. Seu ataque subiu para {heroi.calcular_ataque()}!")

@@ -1,25 +1,57 @@
 """
 Catálogo de itens. A chave é o ID estável (usado no inventário e no save).
 
-Tipos: "cura" (consumível, `valor` = HP), "arma"/"armadura" (`bonus`),
-"chave", "misterio", "material". `preco`/`preco_venda` em peças de cobre.
+Tipos:
+    "cura" / "mana"   consumíveis: `valor` = HP / MP recuperados
+    "equipamento"     vai num slot (`slot` em SLOTS); `bonus` = {atributo: valor}
+                      com atributo em ATRIBUTOS_BONUS. `oculto` (opcional) =
+                      {"flag", "bonus", "descricao"}: efeito que só vale (e só
+                      aparece) quando a flag existir em `heroi.progresso`.
+    "chave", "misterio", "material"
+
+`preco`/`preco_venda` em peças de cobre. `pilha_max` (opcional) limita a pilha
+no inventário; sem o campo, vale PILHA_PADRAO.
 """
+
+SLOTS = {"arma": "Arma", "armadura": "Armadura", "acessorio": "Acessório"}
+ATRIBUTOS_BONUS = {"ataque": "Ataque", "defesa": "Defesa", "mana_maxima": "MP máx."}
+PILHA_PADRAO = 10
 
 ITENS = {
     "pocao_cura": {"nome": "Poção de Cura", "tipo": "cura", "valor": 50, "preco": 20},
+    "pocao_mana": {"nome": "Poção de Mana", "tipo": "mana", "valor": 30, "preco": 25},
     "anel_emblema_apagado": {
         "nome": "Anel com Emblema Apagado",
-        "tipo": "misterio",
+        "tipo": "equipamento",
+        "slot": "acessorio",
+        "bonus": {},
+        "oculto": {
+            "flag": "anel_revelado",
+            "bonus": {"defesa": 3},
+            "descricao": "O corvo gravado aquece no seu dedo",
+        },
         "preco_venda": 200,
+        "pilha_max": 1,
     },
-    "olho_safira": {"nome": "Olho de Safira", "tipo": "chave"},
+    "olho_safira": {"nome": "Olho de Safira", "tipo": "chave", "pilha_max": 1},
     "dente_lobo": {"nome": "Dente de Lobo", "tipo": "material"},
-    "viga_madeira": {"nome": "Viga de Madeira", "tipo": "arma", "bonus": 10},
-    "espada_curta_ferro": {"nome": "Espada Curta de Ferro", "tipo": "arma", "bonus": 15},
+    "viga_madeira": {
+        "nome": "Viga de Madeira",
+        "tipo": "equipamento",
+        "slot": "arma",
+        "bonus": {"ataque": 10},
+    },
+    "espada_curta_ferro": {
+        "nome": "Espada Curta de Ferro",
+        "tipo": "equipamento",
+        "slot": "arma",
+        "bonus": {"ataque": 15},
+    },
     "broquel_madeira": {
         "nome": "Broquel de Madeira",
-        "tipo": "armadura",
-        "bonus": 2,
+        "tipo": "equipamento",
+        "slot": "armadura",
+        "bonus": {"defesa": 2},
         "preco": 40,
     },
 }
@@ -29,10 +61,42 @@ def nome(item_id):
     return ITENS[item_id]["nome"]
 
 
-def descricao(item_id):
+def pilha_max(item_id):
+    return ITENS[item_id].get("pilha_max", PILHA_PADRAO)
+
+
+def bonus(item_id, progresso=None):
+    """Bônus de um equipamento; inclui o efeito oculto se a flag dele estiver no progresso."""
+    item = ITENS[item_id]
+    total = dict(item.get("bonus", {}))
+    oculto = item.get("oculto")
+    if oculto and (progresso or {}).get(oculto["flag"]):
+        for atributo, valor in oculto["bonus"].items():
+            total[atributo] = total.get(atributo, 0) + valor
+    return total
+
+
+def _txt_bonus(valores):
+    return ", ".join(f"{ATRIBUTOS_BONUS[a]} +{v}" for a, v in valores.items())
+
+
+def descricao(item_id, progresso=None):
     item = ITENS[item_id]
     if item["tipo"] == "cura":
         return f"Cura {item['valor']} HP"
+    if item["tipo"] == "mana":
+        return f"Recupera {item['valor']} MP"
+    if item["tipo"] == "equipamento":
+        partes = [SLOTS[item["slot"]]]
+        if item.get("bonus"):
+            partes.append(_txt_bonus(item["bonus"]))
+        oculto = item.get("oculto")
+        if oculto:
+            if (progresso or {}).get(oculto["flag"]):
+                partes.append(f"{oculto['descricao']}: {_txt_bonus(oculto['bonus'])}")
+            else:
+                partes.append("efeito desconhecido")
+        return ", ".join(partes)
     return "Diversos"
 
 

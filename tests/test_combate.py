@@ -56,7 +56,7 @@ def test_chances_de_critico_por_tipo():
 
 def test_golpear_usa_ataque_e_defesa():
     heroi = Jogador("H")
-    heroi.equipar_arma("viga_madeira")  # 5 + 10 = 15
+    heroi.equipar("viga_madeira")  # 5 + 10 = 15
     dano, critico = combate.golpear(heroi, alvo(defesa=10), rng=RngFixo())
     assert (dano, critico) == (8, False)  # 15 * 10/20 = 7,5 → 8
 
@@ -122,7 +122,7 @@ def test_acao_aplica_multiplicador_e_reducao():
 def test_acao_pode_ignorar_defesa():
     inimigo = Inimigo("Lodo", 1, 50, 20, 0)
     heroi = Jogador("H")
-    heroi.equipar_armadura("broquel_madeira")
+    heroi.equipar("broquel_madeira")
     comum, _ = combate.executar_acao_inimigo(inimigo, heroi, {"peso": 1}, rng=RngFixo())
     acido, _ = combate.executar_acao_inimigo(
         inimigo, heroi, {"peso": 1, "ignorar_defesa": True}, rng=RngFixo()
@@ -183,7 +183,7 @@ def test_habilidades_escalam_com_atributo():
     assert combate.valor_habilidade(heroi, pesado) == 8  # 5 × 1,5 = 7,5 → 8
     heroi.ganhar_xp(heroi.xp_necessario)
     assert combate.valor_habilidade(heroi, chama) == 30
-    heroi.equipar_arma("viga_madeira")
+    heroi.equipar("viga_madeira")
     assert combate.valor_habilidade(heroi, pesado) == 26  # (7 + 10) × 1,5
 
 
@@ -223,7 +223,7 @@ def test_aplicar_status_respeita_a_chance_e_nao_acumula():
 
 def test_sangramento_tira_vida_e_acaba():
     heroi = Jogador("H")
-    heroi.equipar_armadura("broquel_madeira")
+    heroi.equipar("broquel_madeira")
     heroi.status["sangramento"] = 2
     assert combate.sangrar(heroi) == 5  # 5% de 100, ignora defesa
     assert combate.sangrar(heroi) == 5

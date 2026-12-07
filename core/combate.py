@@ -80,6 +80,8 @@ def usar_habilidade(heroi, alvo, habilidade, rng=random):
     """
     valor = valor_habilidade(heroi, habilidade)
     if habilidade["tipo"] == "cura":
+        if habilidade.get("purificar"):
+            heroi.status.clear()
         return {"dano": 0, "critico": False, "cura": heroi.curar(valor), "status": None}
     dano, critico = golpear(
         heroi,
@@ -240,7 +242,7 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
     if emboscada:
         ui.narrar(f"Você salta das sombras e embosca o(a) {nome_inimigo_display}!")
         dano_causado, critico = golpear(heroi, inimigo)
-        arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
+        arma_nome = _nome_equipado(heroi.equipado("arma"), "mãos livres")
         ui.narrar(
             f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!"
             + _txt_critico(critico)
@@ -292,7 +294,7 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
 
         if escolha == "1":
             dano_causado, critico = golpear(heroi, inimigo)
-            arma_nome = _nome_equipado(heroi.arma_equipada, "mãos livres")
+            arma_nome = _nome_equipado(heroi.equipado("arma"), "mãos livres")
             ui.narrar(
                 f"Você ataca o(a) {nome_inimigo_display} com sua {arma_nome} e causa {dano_causado} de dano!"
                 + _txt_critico(critico)
@@ -336,6 +338,7 @@ def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
             if detalhes["tipo"] == "cura":
                 ui.narrar(
                     f"Você foca sua energia e usa {nome_hab}! Recuperou {resultado['cura']} HP!"
+                    + (" Seu corpo se livra das condições." if detalhes.get("purificar") else "")
                 )
             else:
                 elemento = detalhes.get("elemento", "fisico")
@@ -482,7 +485,7 @@ def mostrar_status(heroi):
         f"Nome: {heroi.nome} | Level: {heroi.level} ({heroi.xp}/{heroi.xp_necessario} XP)"
     )
     ui.mostrar(f"Pontos de Habilidade: {heroi.pontos_habilidade}")
-    ui.mostrar(f"HP: {heroi.vida}/{heroi.vida_maxima}")
+    ui.mostrar(f"HP: {heroi.vida}/{heroi.vida_maxima} | MP: {heroi.mana}/{heroi.mana_maxima}")
     ui.mostrar(
         f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()} | "
         f"Poder: {heroi.calcular_poder()}"
@@ -490,8 +493,8 @@ def mostrar_status(heroi):
     if heroi.status:
         condicoes = ", ".join(f"{STATUS[s]} ({t})" for s, t in heroi.status.items())
         ui.mostrar(f"Condições: {condicoes}")
-    ui.mostrar(f"Arma Equipada: {_nome_equipado(heroi.arma_equipada, 'Nenhuma')}")
-    ui.mostrar(f"Armadura Equipada: {_nome_equipado(heroi.armadura_equipada, 'Nenhuma')}")
+    for slot, rotulo in itens.SLOTS.items():
+        ui.mostrar(f"{rotulo}: {_nome_equipado(heroi.equipado(slot), 'Nenhum')}")
     ui.mostrar(f"Dinheiro: {moedas.formatar(heroi.dinheiro)}")
 
 

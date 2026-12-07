@@ -1,79 +1,82 @@
-import time
-from core.dados.habilidades import HABILIDADES
-from core.menu import limpar_tela
+"""Árvore de habilidades: regras de aprendizado (puras) e o menu."""
+
+from core import ui
+from core.dados.habilidades import HABILIDADES, RAMOS, custo_ph, do_ramo
+
+
+def motivo_bloqueio(heroi, hab_id):
+    """Por que o herói não pode aprender a habilidade agora (None se pode)."""
+    hab = HABILIDADES[hab_id]
+    if hab_id in heroi.habilidades:
+        return "Você já domina esta habilidade."
+    requisito = hab["requisito"]
+    if requisito and requisito not in heroi.habilidades:
+        return f"Requer {HABILIDADES[requisito]['nome']}."
+    if heroi.pontos_habilidade < custo_ph(hab_id):
+        return f"Requer {custo_ph(hab_id)} PH. Suba de nível para ganhar mais."
+    return None
+
+
+def aprender(heroi, hab_id):
+    """Gasta os PH e aprende. Devolve True se aprendeu."""
+    if motivo_bloqueio(heroi, hab_id):
+        return False
+    heroi.pontos_habilidade -= custo_ph(hab_id)
+    heroi.habilidades.append(hab_id)
+    return True
+
+
+def _rotulo(heroi, hab_id):
+    hab = HABILIDADES[hab_id]
+    if hab_id in heroi.habilidades:
+        situacao = "[APRENDIDA]"
+    elif hab["requisito"] and hab["requisito"] not in heroi.habilidades:
+        situacao = "[BLOQUEADA]"
+    else:
+        situacao = f"[{custo_ph(hab_id)} PH]"
+    return f"{'  ' * (hab['nivel'] - 1)}{hab['nome']} ({hab['custo_mp']} MP) {situacao}"
 
 
 def menu_arvore_habilidades(heroi):
     while True:
-        limpar_tela()
-        print("\n" + "=" * 50)
-        print("              ÁRVORE DE HABILIDADES            ")
-        print("=" * 50)
-        print(f" Pontos de Habilidade (PH) Disponíveis: {heroi.pontos_habilidade}")
-        print(
-            f" {heroi.nome} | Level: {heroi.level} | MP: {heroi.mana}/{heroi.mana_maxima}"
-        )
-        print("=" * 50)
-        print("Habilidades Aprendidas:")
-        if not heroi.habilidades:
-            print("- Nenhuma habilidade aprendida ainda.")
-        else:
-            for hab_id in heroi.habilidades:
-                print(f"- {HABILIDADES[hab_id]['nome']}")
-        print("=" * 50)
+        ui.limpar()
+        ui.cabecalho("ÁRVORE DE HABILIDADES")
+        ui.mostrar(f" PH disponíveis: {heroi.pontos_habilidade}")
+        ui.mostrar(f" {heroi.nome} | Level: {heroi.level} | MP: {heroi.mana}/{heroi.mana_maxima}")
 
-        chaves_habilidades = list(HABILIDADES)
+        opcoes = {}
+        for ramo_id, ramo in RAMOS.items():
+            ui.mostrar(f"\n{ramo['nome'].upper()}: {ramo['descricao']}")
+            for hab_id in do_ramo(ramo_id):
+                chave = str(len(opcoes) + 1)
+                opcoes[chave] = hab_id
+                ui.mostrar(f"{chave}. {_rotulo(heroi, hab_id)}")
+        ui.mostrar("0. Voltar")
+        ui.separador()
 
-        for i, hab_id in enumerate(chaves_habilidades):
-            hab = HABILIDADES[hab_id]
-            status = "[COMPRADA]" if hab_id in heroi.habilidades else "[Custo: 1 PH]"
-            print(f"{i + 1}. {hab['nome']} ({hab['tipo'].upper()}) - {hab['custo_mp']} MP {status}")
+        escolha = ui.ler("\nNúmero da habilidade para ver detalhes (ou 0): ")
+        if escolha == "0":
+            return
+        if escolha not in opcoes:
+            ui.mostrar("Opção inválida.")
+            ui.pausar()
+            continue
+        _detalhar(heroi, opcoes[escolha])
 
-        print(f"{len(chaves_habilidades) + 1}. Voltar")
-        print("=" * 50)
 
-        escolha = input(
-            "\nDigite o número da habilidade para aprender/ver detalhes (ou voltar): "
-        )
+def _detalhar(heroi, hab_id):
+    hab = HABILIDADES[hab_id]
+    ui.limpar()
+    ui.cabecalho(hab["nome"].upper())
+    ui.mostrar(f"Ramo: {RAMOS[hab['ramo']]['nome']} (nível {hab['nivel']})")
+    ui.mostrar(f"Custo de conjuração: {hab['custo_mp']} MP | Custo para aprender: {custo_ph(hab_id)} PH")
+    ui.mostrar(f"Descrição: {hab['descricao']}")
+    ui.separador()
 
-        if escolha.isdigit():
-            indice = int(escolha) - 1
-
-            # Se for a opção de voltar
-            if indice == len(chaves_habilidades):
-                break
-
-            # Se for uma habilidade válida
-            if 0 <= indice < len(chaves_habilidades):
-                hab_id = chaves_habilidades[indice]
-                detalhes = HABILIDADES[hab_id]
-                nome_escolhido = detalhes["nome"]
-
-                limpar_tela()
-                print("\n" + "-" * 40)
-                print(f" {nome_escolhido.upper()} ")
-                print("-" * 40)
-                print(f"Custo de Conjuração: {detalhes['custo_mp']} MP")
-                print(f"Descrição: {detalhes['descricao']}")
-                print("-" * 40)
-
-                if hab_id in heroi.habilidades:
-                    print("\nVocê já domina esta habilidade.")
-                    input("\n(Pressione ENTER para voltar)")
-                else:
-                    if heroi.pontos_habilidade > 0:
-                        confirma = input(
-                            "\nDeseja gastar 1 PH para aprender esta habilidade? (s/n): "
-                        ).lower()
-                        if confirma == "s":
-                            heroi.habilidades.append(hab_id)
-                            heroi.pontos_habilidade -= 1
-                            print(f"\nVocê aprendeu a habilidade {nome_escolhido}!")
-                    else:
-                        print(
-                            "\nVocê não tem Pontos de Habilidade (PH) suficientes. Suba de nível para ganhar mais."
-                        )
-                    input("\n(Pressione ENTER para continuar)")
-            else:
-                print("Opção inválida.")
-                time.sleep(1)
+    motivo = motivo_bloqueio(heroi, hab_id)
+    if motivo:
+        ui.mostrar(f"\n{motivo}")
+    elif ui.ler(f"\nGastar {custo_ph(hab_id)} PH para aprender? (s/n): ").lower() == "s":
+        aprender(heroi, hab_id)
+        ui.mostrar(f"\nVocê aprendeu {hab['nome']}!")
+    ui.pausar()

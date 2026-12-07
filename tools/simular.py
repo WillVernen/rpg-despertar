@@ -39,9 +39,9 @@ def criar_heroi(level=1, arma=None, armadura=None, pocoes=0):
     while heroi.level < level:
         heroi.ganhar_xp(heroi.xp_necessario - heroi.xp)
     if arma:
-        heroi.equipar_arma(arma)
+        heroi.equipar(arma)
     if armadura:
-        heroi.equipar_armadura(armadura)
+        heroi.equipar(armadura)
     if pocoes:
         heroi.adicionar_item("pocao_cura", pocoes)
     return heroi

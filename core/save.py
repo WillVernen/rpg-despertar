@@ -7,9 +7,10 @@ from core.entidades import (
     _migrar_equipamento,
     _migrar_habilidades,
     _migrar_inventario,
+    _migrar_slots,
 )
 
-VERSAO_SAVE = 2
+VERSAO_SAVE = 3
 PASTA_JOGO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARQUIVO_SAVE = os.path.join(PASTA_JOGO, "savegame.json")
 
@@ -40,7 +41,18 @@ def migrar_v1_para_v2(dados):
     }
 
 
-_MIGRACOES = {1: migrar_v1_para_v2}
+def migrar_v2_para_v3(dados):
+    """v3 troca `arma_equipada`/`armadura_equipada` pelos slots `equipamento` (com acessório)."""
+    heroi = dict(dados["heroi"])
+    equipamento = {"arma": None, "armadura": None, "acessorio": None}
+    equipamento.update(_migrar_slots(heroi))
+    heroi.pop("arma_equipada", None)
+    heroi.pop("armadura_equipada", None)
+    heroi["equipamento"] = equipamento
+    return {**dados, "versao": 3, "heroi": heroi}
+
+
+_MIGRACOES = {1: migrar_v1_para_v2, 2: migrar_v2_para_v3}
 
 
 def migrar(dados):

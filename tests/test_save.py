@@ -62,6 +62,7 @@ def test_salvar_em_caminho_invalido_retorna_false(tmp_path, monkeypatch):
 # --- versão 2 e migração ---
 
 FIXTURE_V1 = Path(__file__).parent / "fixtures" / "save_v1.json"
+FIXTURE_V2 = Path(__file__).parent / "fixtures" / "save_v2.json"
 
 
 def test_caminho_do_save_e_absoluto():
@@ -108,18 +109,54 @@ def test_carregar_save_v1_real(arquivo_save):
     assert heroi.progresso["guardiao_morto"] is True
 
 
-def test_save_v1_regravado_vira_v2(arquivo_save):
+def test_save_v1_regravado_vira_versao_atual(arquivo_save):
     arquivo_save.write_text(FIXTURE_V1.read_text(encoding="utf-8"), encoding="utf-8")
     heroi, sala = save.carregar_jogo()
+    assert heroi.equipamento == {
+        "arma": "espada_curta_ferro",
+        "armadura": "broquel_madeira",
+        "acessorio": None,
+    }
     save.salvar_jogo(heroi, sala)
     dados = json.loads(arquivo_save.read_text(encoding="utf-8"))
-    assert dados["versao"] == 2
+    assert dados["versao"] == save.VERSAO_SAVE
     recarregado, _ = save.carregar_jogo()
     assert recarregado.to_dict() == heroi.to_dict()
 
 
-def test_migrar_save_v2_nao_altera():
-    dados = {"versao": 2, "heroi": Jogador("Teste").to_dict(), "sala_atual": "floresta"}
+def test_migrar_v2_para_v3_cria_slots():
+    dados = json.loads(FIXTURE_V2.read_text(encoding="utf-8"))
+    v3 = save.migrar_v2_para_v3(dados)
+    heroi = v3["heroi"]
+    assert v3["versao"] == 3
+    assert v3["sala_atual"] == "floresta"
+    assert heroi["equipamento"] == {
+        "arma": "espada_curta_ferro",
+        "armadura": "broquel_madeira",
+        "acessorio": None,
+    }
+    assert "arma_equipada" not in heroi and "armadura_equipada" not in heroi
+    assert heroi["inventario"] == dados["heroi"]["inventario"]
+
+
+def test_carregar_save_v2_real(arquivo_save):
+    arquivo_save.write_text(FIXTURE_V2.read_text(encoding="utf-8"), encoding="utf-8")
+    heroi, sala = save.carregar_jogo()
+    assert sala == "floresta"
+    assert heroi.genero == "feminino"
+    assert heroi.calcular_ataque() == 9 + 15
+    assert heroi.calcular_defesa() == 2
+    assert heroi.mana_maxima == 70
+    assert heroi.tem_item("anel_emblema_apagado")
+    assert heroi.habilidades == ["golpe_pesado", "chama_sombria"]
+
+
+def test_migrar_save_atual_nao_altera():
+    dados = {
+        "versao": save.VERSAO_SAVE,
+        "heroi": Jogador("Teste").to_dict(),
+        "sala_atual": "floresta",
+    }
     assert save.migrar(dados) == dados
 
 

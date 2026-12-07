@@ -1,99 +1,115 @@
 import time
-from core.utils import escrever_texto
-from core.menu import limpar_tela
+
+from core import ui
 from core.dados import moedas
 from core.dados.itens import ITENS
 
-POCAO = ITENS["pocao_cura"]
-BROQUEL = ITENS["broquel_madeira"]
-ANEL = ITENS["anel_emblema_apagado"]
+ESTOQUE_CONSUMIVEIS = ["pocao_cura", "pocao_mana"]
+BROQUEL = "broquel_madeira"
+ANEL = "anel_emblema_apagado"
+
+
+def comprar(heroi, item_id):
+    """Compra uma unidade. Devolve "ok", "sem_dinheiro" ou "sem_espaco"."""
+    if heroi.espaco_na_pilha(item_id) == 0:
+        return "sem_espaco"
+    if not heroi.gastar_dinheiro(ITENS[item_id]["preco"]):
+        return "sem_dinheiro"
+    heroi.adicionar_item(item_id)
+    return "ok"
+
+
+def vender_anel(heroi):
+    """Tira o anel (do dedo ou da mochila) e recebe o pagamento."""
+    if heroi.equipado("acessorio") == ANEL:
+        heroi.desequipar("acessorio")
+    heroi.remover_item(ANEL)
+    heroi.adicionar_dinheiro(ITENS[ANEL]["preco_venda"])
+
+
+def _rotulo_consumivel(item_id):
+    item = ITENS[item_id]
+    efeito = f"Recupera {item['valor']} {'HP' if item['tipo'] == 'cura' else 'MP'}"
+    return f"Comprar [{item['nome']}] ({efeito}) - Custo: {moedas.formatar(item['preco'])}"
 
 
 def mercador_floresta(heroi):
-    limpar_tela()
-    escrever_texto(
+    ui.limpar()
+    ui.narrar(
         "Uma figura encurvada, coberta por um manto de retalhos, está sentada sobre um tronco."
     )
-    escrever_texto(
+    ui.narrar(
         "Seu rosto está oculto nas sombras do capuz. Ele expõe algumas mercadorias em um pano velho."
     )
-    escrever_texto(
-        "- 'Ora, ora... um sobrevivente das profundezas. O que deseja comprar?'"
-    )
+    ui.narrar("- 'Ora, ora... um sobrevivente das profundezas. O que deseja comprar?'")
     time.sleep(5)
 
     while True:
-        limpar_tela()
-        print("\n" + "=" * 45)
-        print("           MERCADOR ERRANTE (O COLECIONADOR)       ")
-        print("=" * 45)
-        print(f" Seu dinheiro: {moedas.formatar(heroi.dinheiro)}")
-        print("=" * 45)
-        print(
-            f"1. Comprar [{POCAO['nome']}] (Recupera {POCAO['valor']} HP) - Custo: {moedas.formatar(POCAO['preco'])}"
-        )
-        print(
-            f"2. Comprar [{BROQUEL['nome']}] (Defesa +{BROQUEL['bonus']}) - Custo: {moedas.formatar(BROQUEL['preco'])}"
-        )
+        ui.limpar()
+        ui.cabecalho("MERCADOR ERRANTE (O COLECIONADOR)")
+        ui.mostrar(f" Seu dinheiro: {moedas.formatar(heroi.dinheiro)}")
 
+        opcoes = {}
+        for item_id in ESTOQUE_CONSUMIVEIS:
+            opcoes[str(len(opcoes) + 1)] = (item_id, _rotulo_consumivel(item_id))
+        broquel = ITENS[BROQUEL]
+        opcoes[str(len(opcoes) + 1)] = (
+            BROQUEL,
+            f"Comprar [{broquel['nome']}] (Defesa +{broquel['bonus']['defesa']}) - "
+            f"Custo: {moedas.formatar(broquel['preco'])}",
+        )
         # O mercador faz uma oferta tentadora pelo anel se o jogador o tiver
-        tem_anel = heroi.tem_item("anel_emblema_apagado")
-        if tem_anel:
-            print(
-                f"3. Vender [{ANEL['nome']}] - Ele oferece: {moedas.formatar(ANEL['preco_venda'])}!"
+        if heroi.possui(ANEL):
+            opcoes[str(len(opcoes) + 1)] = (
+                "vender_anel",
+                f"Vender [{ITENS[ANEL]['nome']}] - Ele oferece: "
+                f"{moedas.formatar(ITENS[ANEL]['preco_venda'])}!",
             )
+        opcoes["0"] = ("sair", "Sair da Loja")
 
-        print("4. Sair da Loja")
-        print("=" * 45)
+        escolha = ui.escolher(
+            None, {chave: rotulo for chave, (_, rotulo) in opcoes.items()}, prompt="Faça sua escolha: "
+        )
+        acao = opcoes[escolha][0]
 
-        escolha = input("\nFaça sua escolha: ")
-
-        if escolha == "1":
-            if heroi.gastar_dinheiro(POCAO["preco"]):
-                heroi.adicionar_item("pocao_cura")
-                print(f"\nVocê comprou uma {POCAO['nome']}!")
+        if acao in ESTOQUE_CONSUMIVEIS:
+            resultado = comprar(heroi, acao)
+            if resultado == "ok":
+                ui.mostrar(f"\nVocê comprou uma {ITENS[acao]['nome']}!")
+            elif resultado == "sem_espaco":
+                ui.mostrar("\n- 'Sua bolsa já está cheia disso, viajante.'")
             else:
-                print("\n- 'Sem moedas suficientes, viajante. Não faço caridade.'")
-            input("\n(Pressione ENTER para continuar)")
+                ui.mostrar("\n- 'Sem moedas suficientes, viajante. Não faço caridade.'")
+            ui.pausar()
 
-        elif escolha == "2":
-            # Verifica se já não comprou antes para não gastar à toa
-            if heroi.armadura_equipada == "broquel_madeira":
-                print("\n- 'Você já comprou o meu único escudo, guerreiro.'")
-            elif heroi.gastar_dinheiro(BROQUEL["preco"]):
-                heroi.equipar_armadura("broquel_madeira")
-                print(
-                    f"\nVocê equipou o {BROQUEL['nome']}. Sua Defesa subiu para {heroi.calcular_defesa()}!"
+        elif acao == BROQUEL:
+            if heroi.possui(BROQUEL):
+                ui.mostrar("\n- 'Você já comprou o meu único escudo, guerreiro.'")
+            elif heroi.gastar_dinheiro(broquel["preco"]):
+                heroi.equipar(BROQUEL)
+                ui.mostrar(
+                    f"\nVocê equipou o {broquel['nome']}. Sua Defesa subiu para {heroi.calcular_defesa()}!"
                 )
             else:
-                print("\n- 'Faltam moedas. Volte quando tiver fundos.'")
-            input("\n(Pressione ENTER para continuar)")
+                ui.mostrar("\n- 'Faltam moedas. Volte quando tiver fundos.'")
+            ui.pausar()
 
-        elif escolha == "3" and tem_anel:
-            limpar_tela()
-            escrever_texto(
-                "O mercador estica uma mão ossuda e trêmula em direção ao anel."
-            )
-            escrever_texto(
-                "- 'Essa relíquia... não pertence a você. Deixe comigo e seja rico.'"
-            )
+        elif acao == "vender_anel":
+            ui.limpar()
+            ui.narrar("O mercador estica uma mão ossuda e trêmula em direção ao anel.")
+            ui.narrar("- 'Essa relíquia... não pertence a você. Deixe comigo e seja rico.'")
 
-            confirma = input("\nTem certeza que deseja vender o Anel? (s/n): ").lower()
-            if confirma == "s":
-                heroi.remover_item("anel_emblema_apagado")
-                heroi.adicionar_dinheiro(ANEL["preco_venda"])
-                print(
-                    f"\nVocê vendeu o Anel e recebeu {moedas.formatar(ANEL['preco_venda'])}!"
+            if ui.ler("\nTem certeza que deseja vender o Anel? (s/n): ").lower() == "s":
+                vender_anel(heroi)
+                ui.mostrar(
+                    f"\nVocê vendeu o Anel e recebeu {moedas.formatar(ITENS[ANEL]['preco_venda'])}!"
                 )
-                escrever_texto("- 'Uma escolha... sábia. Hehehe...'")
+                ui.narrar("- 'Uma escolha... sábia. Hehehe...'")
             else:
-                print("\nVocê recua com o anel. O mercador resmunga em frustração.")
-            input("\n(Pressione ENTER para continuar)")
+                ui.mostrar("\nVocê recua com o anel. O mercador resmunga em frustração.")
+            ui.pausar()
 
-        elif escolha == "4":
-            escrever_texto("\n- 'Até a próxima... se houver uma próxima.'")
+        else:
+            ui.narrar("\n- 'Até a próxima... se houver uma próxima.'")
             time.sleep(3)
             break
-        else:
-            print("\nOpção inválida.")
-            time.sleep(2)
