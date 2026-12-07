@@ -159,8 +159,8 @@ def cena_trilha_lobos(heroi):
             if escolha == "1":
                 ui.limpar()
                 ui.narrar("Você segue pela trilha, adentrando ainda mais os mistérios da floresta...")
-                ui.pausar("[Fim da Atualização 1.1 - Pressione ENTER para voltar]")
-                return "fim_de_jogo"
+                time.sleep(1)
+                return "cabana"
             elif escolha == "2":
                 return "floresta_inicio"
             elif escolha == "3":
@@ -243,6 +243,27 @@ def cena_trilha_lobos(heroi):
             else:
                 ui.mostrar("\nOpção inválida.")
                 time.sleep(1)
+
+
+def cena_bosque(heroi):
+    """Provisória: o Bosque dos Sussurros (§1.4) ainda não foi implementado."""
+    while True:
+        ui.limpar()
+        ui.cabecalho("O BOSQUE DOS SUSSURROS")
+        ui.mostrar("[Fim do conteúdo atual: o Bosque chega na próxima atualização.]")
+        escolha = ui.escolher(
+            None,
+            {
+                "1": "Voltar ao início da floresta",
+                "2": "Menu do Personagem",
+                "3": "Encerrar a jornada por aqui",
+            },
+        )
+        if escolha == "1":
+            return "floresta_inicio"
+        if escolha == "3":
+            return "fim_de_jogo"
+        menu_personagem_livre(heroi, "bosque")
 
 
 def resolver_vitoria_lobo(heroi, inimigo_derrotado):
