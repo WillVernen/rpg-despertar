@@ -7,6 +7,10 @@ Cada ação de inimigo:
     ignorar_defesa  opcional; o golpe atravessa a armadura
     intencao        texto mostrado no turno ANTERIOR ao golpe (o jogador pode reagir)
     golpe           completa "O(A) <inimigo> ..." quando a ação acontece
+    status          opcional: {"id", "turnos", "chance"} aplicado no herói (Defender evita)
+
+`afinidades` multiplica o dano recebido por elemento ("fisico", "fogo", "sombra"):
+> 1 é fraqueza, < 1 é resistência, ausente vale 1. "Analisar" revela.
 """
 
 from core.entidades import Inimigo
@@ -28,6 +32,7 @@ INIMIGOS = {
         "defesa_base": 0,
         "xp_recompensa": 50,
         "msg_derrota": "Com um último golpe, a criatura se desfaz em uma pilha de ossos.",
+        "afinidades": {"fogo": 0.5, "sombra": 0.5},
         "acoes": [
             {
                 "id": "pancada",
@@ -42,6 +47,7 @@ INIMIGOS = {
                 "multiplicador": 2.2,
                 "intencao": "Ossos estalam: a criatura se encolhe e firma os pés, preparando uma investida pesada...",
                 "golpe": "se lança contra você com todo o peso do corpo",
+                "status": {"id": "atordoado", "turnos": 1, "chance": 0.5},
             },
         ],
     },
@@ -53,6 +59,7 @@ INIMIGOS = {
         "defesa_base": 2,
         "xp_recompensa": 70,
         "msg_derrota": "A massa de ossos e lodo estremece e se desmancha em uma poça escura e fétida.",
+        "afinidades": {"fisico": 0.75, "fogo": 1.5},
         "acoes": [
             {
                 "id": "chicote",
@@ -80,6 +87,7 @@ INIMIGOS = {
         "xp_recompensa": 40,
         "msg_derrota": "A fera solta um último ganido rouco e desaba sobre as folhas secas.",
         "nome_conhecido": True,
+        "afinidades": {"fogo": 1.5, "sombra": 0.5},
         "acoes": [
             {
                 "id": "mordida",
@@ -94,6 +102,7 @@ INIMIGOS = {
                 "multiplicador": 2.2,
                 "intencao": "O lobo se agacha, os músculos tensos, pronto para saltar...",
                 "golpe": "salta sobre você com as garras à frente",
+                "status": {"id": "sangramento", "turnos": 3, "chance": 1.0},
             },
         ],
     },

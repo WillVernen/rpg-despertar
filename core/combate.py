@@ -12,7 +12,7 @@ ACOES_COMBATE = {
     "4": "Usar Item",
     "5": "Fugir",
     "6": "Verificar Status (Ação Livre)",
-    "7": "Analisar Inimigo (Ação Livre)",
+    "7": "Analisar Inimigo (gasta o turno)",
 }
 
 VOLTAR_BATALHA = "(Pressione ENTER para voltar à batalha)"
@@ -21,6 +21,14 @@ VARIACAO_DANO = 0.15  # ±15% em todo golpe
 MULT_CRITICO = 1.5
 REDUCAO_DEFENDER = 0.5  # Defender corta metade do próximo golpe inimigo
 MANA_DEFENDER = 0.10  # e recupera 10% da mana máxima
+SANGRAMENTO_FRACAO = 0.05  # dano por rodada: 5% da vida máxima, ignora defesa
+
+ELEMENTOS = {"fisico": "físico", "fogo": "fogo", "sombra": "sombra"}
+STATUS = {"sangramento": "Sangrando", "atordoado": "Atordoado"}
+ATRIBUTOS = {
+    "ataque": lambda p: p.calcular_ataque(),
+    "poder": lambda p: p.calcular_poder(),
+}
 
 
 # --- regras puras (sem I/O; usadas pelo jogo e por tools/simular.py) ---
@@ -35,14 +43,92 @@ def rolar_dano(valor, chance_critico=0.0, rng=random):
     return max(1, round(dano)), critico
 
 
-def golpear(atacante, alvo, valor=None, ignorar_defesa=False, reducao=0.0, rng=random):
+def afinidade(alvo, elemento):
+    """Multiplicador do alvo contra o elemento: > 1 fraqueza, < 1 resistência."""
+    return getattr(alvo, "afinidades", {}).get(elemento, 1.0)
+
+
+def fraquezas_e_resistencias(alvo):
+    """Devolve ([fraquezas], [resistências]) com os nomes dos elementos."""
+    fraquezas = [ELEMENTOS[e] for e in ELEMENTOS if afinidade(alvo, e) > 1]
+    resistencias = [ELEMENTOS[e] for e in ELEMENTOS if afinidade(alvo, e) < 1]
+    return fraquezas, resistencias
+
+
+def golpear(
+    atacante, alvo, valor=None, ignorar_defesa=False, reducao=0.0, elemento="fisico", rng=random
+):
     """Rola o dano de `atacante` (ou de `valor`) e aplica em `alvo`. Devolve (dano_causado, critico)."""
     if valor is None:
         valor = atacante.calcular_ataque()
-    dano, critico = rolar_dano(valor, atacante.chance_critico, rng)
+    dano, critico = rolar_dano(valor * afinidade(alvo, elemento), atacante.chance_critico, rng)
     if reducao:
         dano = max(1, round(dano * (1 - reducao)))
     return alvo.receber_dano(dano, ignorar_defesa=ignorar_defesa), critico
+
+
+def valor_habilidade(heroi, habilidade):
+    """Dano ou cura base da habilidade: atributo × multiplicador."""
+    atributo = ATRIBUTOS[habilidade["atributo"]](heroi)
+    return max(1, round(atributo * habilidade.get("multiplicador", 1.0)))
+
+
+def usar_habilidade(heroi, alvo, habilidade, rng=random):
+    """Aplica a habilidade (a mana já deve ter sido paga).
+
+    Devolve {"dano", "critico", "cura", "status"} — status é o id aplicado no alvo, ou None.
+    """
+    valor = valor_habilidade(heroi, habilidade)
+    if habilidade["tipo"] == "cura":
+        return {"dano": 0, "critico": False, "cura": heroi.curar(valor), "status": None}
+    dano, critico = golpear(
+        heroi,
+        alvo,
+        valor,
+        ignorar_defesa=habilidade.get("ignorar_defesa", False),
+        elemento=habilidade.get("elemento", "fisico"),
+        rng=rng,
+    )
+    status = None
+    if alvo.esta_vivo() and aplicar_status(alvo, habilidade.get("status"), rng):
+        status = habilidade["status"]["id"]
+    return {"dano": dano, "critico": critico, "cura": 0, "status": status}
+
+
+# --- status (sangramento, atordoado) ---
+
+
+def aplicar_status(alvo, efeito, rng=random):
+    """Testa a chance e aplica o efeito {"id", "turnos", "chance"}. Não acumula: renova a duração."""
+    if not efeito:
+        return False
+    if efeito.get("chance", 1.0) < 1 and rng.random() >= efeito["chance"]:
+        return False
+    alvo.status[efeito["id"]] = max(alvo.status.get(efeito["id"], 0), efeito["turnos"])
+    return True
+
+
+def _consumir_status(personagem, status_id):
+    personagem.status[status_id] -= 1
+    if personagem.status[status_id] <= 0:
+        del personagem.status[status_id]
+
+
+def perde_a_vez(personagem):
+    """Se estiver atordoado, consome o atordoamento e devolve True."""
+    if personagem.status.get("atordoado"):
+        _consumir_status(personagem, "atordoado")
+        return True
+    return False
+
+
+def sangrar(personagem):
+    """Dano de sangramento do fim da rodada. Devolve o dano (0 se não sangra)."""
+    if not personagem.status.get("sangramento") or not personagem.esta_vivo():
+        return 0
+    _consumir_status(personagem, "sangramento")
+    dano = max(1, round(personagem.vida_maxima * SANGRAMENTO_FRACAO))
+    return personagem.receber_dano(dano, ignorar_defesa=True)
 
 
 def defender(heroi):
@@ -76,15 +162,77 @@ def executar_acao_inimigo(inimigo, heroi, acao, reducao=0.0, rng=random):
         valor,
         ignorar_defesa=acao.get("ignorar_defesa", False),
         reducao=reducao,
+        elemento=acao.get("elemento", "fisico"),
         rng=rng,
     )
+
+
+def resolver_turno_inimigo(inimigo, heroi, acao, defendendo=False, rng=random):
+    """Vez do inimigo: perde a vez se atordoado; senão golpeia e tenta aplicar o status da ação
+    (a guarda de quem defende impede o status).
+
+    Devolve {"atordoado", "dano", "critico", "status", "status_bloqueado"}.
+    """
+    resultado = {
+        "atordoado": False,
+        "dano": 0,
+        "critico": False,
+        "status": None,
+        "status_bloqueado": False,
+    }
+    if perde_a_vez(inimigo):
+        resultado["atordoado"] = True
+        return resultado
+    reducao = REDUCAO_DEFENDER if defendendo else 0.0
+    resultado["dano"], resultado["critico"] = executar_acao_inimigo(
+        inimigo, heroi, acao, reducao=reducao, rng=rng
+    )
+    efeito = acao.get("status")
+    if efeito and heroi.esta_vivo():
+        if defendendo:
+            resultado["status_bloqueado"] = True
+        elif aplicar_status(heroi, efeito, rng):
+            resultado["status"] = efeito["id"]
+    return resultado
 
 
 def _txt_critico(critico):
     return " CRÍTICO!" if critico else ""
 
 
+def _txt_afinidade(alvo, elemento):
+    fator = afinidade(alvo, elemento)
+    if fator > 1:
+        return " Você acerta um ponto fraco!"
+    if fator < 1:
+        return " A criatura resiste ao golpe."
+    return ""
+
+
+def _txt_status(personagem):
+    if not personagem.status:
+        return ""
+    return " [" + ", ".join(STATUS[s] for s in personagem.status) + "]"
+
+
+def _txt_fraquezas(inimigo):
+    fraquezas, resistencias = fraquezas_e_resistencias(inimigo)
+    return (
+        f"Fraquezas: {', '.join(fraquezas) or 'nenhuma aparente'} | "
+        f"Resistências: {', '.join(resistencias) or 'nenhuma aparente'}"
+    )
+
+
 def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
+    """Conduz a luta. Devolve "vitoria", "derrota" ou "fuga". Status somem ao fim da luta."""
+    heroi.status.clear()
+    try:
+        return _lutar(heroi, inimigo, batalha_tutorial, emboscada)
+    finally:
+        heroi.status.clear()
+
+
+def _lutar(heroi, inimigo, batalha_tutorial, emboscada):
     ui.limpar()
 
     nome_inimigo_display = inimigo.nome_exibido()
@@ -96,6 +244,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         ui.narrar(
             f"Seu ataque surpresa com a {arma_nome} causa {dano_causado} de dano imediato!"
             + _txt_critico(critico)
+            + _txt_afinidade(inimigo, "fisico")
         )
         time.sleep(1)
     else:
@@ -112,25 +261,34 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
         ui.mostrar()
         ui.cabecalho(f"TURNO {turno}")
         ui.mostrar(
-            f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP | {heroi.mana}/{heroi.mana_maxima} MP"
+            f" {heroi.nome}: {heroi.vida}/{heroi.vida_maxima} HP | "
+            f"{heroi.mana}/{heroi.mana_maxima} MP{_txt_status(heroi)}"
         )
         if inimigo.analisado:
-            ui.mostrar(f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP")
+            ui.mostrar(
+                f" {inimigo.nome}: {inimigo.vida}/{inimigo.vida_maxima} HP{_txt_status(inimigo)}"
+            )
+            ui.mostrar(f" {_txt_fraquezas(inimigo)}")
         else:
-            ui.mostrar(f" {nome_inimigo_display}: ???/??? HP")
+            ui.mostrar(f" {nome_inimigo_display}: ???/??? HP{_txt_status(inimigo)}")
         ui.separador()
         ui.mostrar(f" > {intencao['intencao']}")
 
-        escolha = ui.escolher(
-            None,
-            ACOES_COMBATE,
-            prompt="Escolha sua ação (1-7): ",
-            msg_invalida="Ação inválida. A tensão atrapalha sua mente.",
-        )
-        ui.limpar()
-
         turno_gasto = False
         defendendo = False
+
+        if perde_a_vez(heroi):
+            escolha = None
+            ui.narrar("Sua cabeça ainda gira com o impacto. Você não consegue agir neste turno!")
+            turno_gasto = True
+        else:
+            escolha = ui.escolher(
+                None,
+                ACOES_COMBATE,
+                prompt="Escolha sua ação (1-7): ",
+                msg_invalida="Ação inválida. A tensão atrapalha sua mente.",
+            )
+            ui.limpar()
 
         if escolha == "1":
             dano_causado, critico = golpear(heroi, inimigo)
@@ -138,6 +296,7 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             ui.narrar(
                 f"Você ataca o(a) {nome_inimigo_display} com sua {arma_nome} e causa {dano_causado} de dano!"
                 + _txt_critico(critico)
+                + _txt_afinidade(inimigo, "fisico")
             )
             turno_gasto = True
 
@@ -172,30 +331,22 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
 
             heroi.mana -= detalhes["custo_mp"]
             turno_gasto = True
+            resultado = usar_habilidade(heroi, inimigo, detalhes)
 
-            if detalhes["tipo"] == "fisico":
-                valor = heroi.calcular_ataque() * detalhes["multiplicador_dano"]
-                dano_causado, critico = golpear(heroi, inimigo, valor)
+            if detalhes["tipo"] == "cura":
                 ui.narrar(
-                    f"Você usa {nome_hab}! O impacto brutal causa {dano_causado} de dano!"
-                    + _txt_critico(critico)
+                    f"Você foca sua energia e usa {nome_hab}! Recuperou {resultado['cura']} HP!"
                 )
-
-            elif detalhes["tipo"] == "magico":
-                # Magia ignora a defesa do inimigo
-                dano_causado, critico = golpear(
-                    heroi, inimigo, detalhes["dano_fixo"], ignorar_defesa=True
-                )
+            else:
+                elemento = detalhes.get("elemento", "fisico")
                 ui.narrar(
-                    f"Você conjura {nome_hab}! O ataque mágico atinge em cheio causando {dano_causado} de dano direto!"
-                    + _txt_critico(critico)
+                    f"Você usa {nome_hab}! O golpe de {ELEMENTOS[elemento]} causa "
+                    f"{resultado['dano']} de dano!"
+                    + _txt_critico(resultado["critico"])
+                    + _txt_afinidade(inimigo, elemento)
                 )
-
-            elif detalhes["tipo"] == "cura":
-                vida_recuperada = heroi.curar(detalhes["cura"])
-                ui.narrar(
-                    f"Você foca sua energia e usa {nome_hab}! Recuperou {vida_recuperada} HP!"
-                )
+                if resultado["status"] == "atordoado":
+                    ui.narrar(f"O(A) {nome_inimigo_display} cambaleia, atordoado(a)!")
 
         elif escolha == "3":
             defendendo = True
@@ -260,33 +411,26 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
             ui.pausar(VOLTAR_BATALHA)
             continue
 
-        else:
+        elif escolha == "7":
             inimigo.analisado = True
+            nome_inimigo_display = inimigo.nome
             ui.mostrar("\n--- ANALISANDO O INIMIGO ---")
-            ui.mostrar("Sua visão se ajusta à escuridão e você reconhece a ameaça.")
+            ui.mostrar("Você baixa a guarda por um instante e estuda a criatura com atenção.")
             ui.mostrar(f"É um(a) {inimigo.nome} (Level {inimigo.level})!")
             ui.mostrar(f"HP Atual: {inimigo.vida}/{inimigo.vida_maxima}")
             ui.mostrar(
                 f"Força de Ataque: {inimigo.ataque_base} | Defesa: {inimigo.defesa_base}"
             )
-            ui.pausar(VOLTAR_BATALHA)
-            continue
+            ui.mostrar(_txt_fraquezas(inimigo))
+            turno_gasto = True
 
         if inimigo.esta_vivo() and turno_gasto:
             time.sleep(1)
-            dano_sofrido, critico = executar_acao_inimigo(
-                inimigo, heroi, intencao, reducao=REDUCAO_DEFENDER if defendendo else 0.0
-            )
-            texto = f"\nO(A) {nome_inimigo_display} {intencao['golpe']}"
-            if defendendo:
-                texto += f", mas sua guarda absorve parte do impacto: {dano_sofrido} de dano."
-            else:
-                texto += f", causando {dano_sofrido} de dano!"
-            ui.narrar(texto + _txt_critico(critico))
-            time.sleep(1)
+            _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display)
             intencao = escolher_acao_inimigo(inimigo)
 
         if turno_gasto:
+            _fim_da_rodada(heroi, inimigo, nome_inimigo_display)
             turno += 1
 
     if heroi.esta_vivo():
@@ -301,6 +445,37 @@ def iniciar_combate(heroi, inimigo, batalha_tutorial=False, emboscada=False):
     return "derrota"
 
 
+def _turno_inimigo(heroi, inimigo, intencao, defendendo, nome_inimigo_display):
+    resultado = resolver_turno_inimigo(inimigo, heroi, intencao, defendendo)
+    if resultado["atordoado"]:
+        ui.narrar(
+            f"\nO(A) {nome_inimigo_display} ainda está atordoado(a) e não consegue agir!"
+        )
+        return
+    texto = f"\nO(A) {nome_inimigo_display} {intencao['golpe']}"
+    if defendendo:
+        texto += f", mas sua guarda absorve parte do impacto: {resultado['dano']} de dano."
+    else:
+        texto += f", causando {resultado['dano']} de dano!"
+    ui.narrar(texto + _txt_critico(resultado["critico"]))
+    if resultado["status"] == "sangramento":
+        ui.narrar("O ferimento é fundo. Você começa a sangrar!")
+    elif resultado["status"] == "atordoado":
+        ui.narrar("O impacto te tira o ar e turva sua visão. Você vai perder a próxima ação!")
+    elif resultado["status_bloqueado"]:
+        ui.narrar("Sua guarda firme evita o pior.")
+    time.sleep(1)
+
+
+def _fim_da_rodada(heroi, inimigo, nome_inimigo_display):
+    dano = sangrar(heroi)
+    if dano:
+        ui.narrar(f"Você perde {dano} HP com o sangramento.")
+    dano = sangrar(inimigo)
+    if dano:
+        ui.narrar(f"O(A) {nome_inimigo_display} perde {dano} HP com o sangramento.")
+
+
 def mostrar_status(heroi):
     ui.mostrar("\n--- SEU STATUS ---")
     ui.mostrar(
@@ -309,8 +484,12 @@ def mostrar_status(heroi):
     ui.mostrar(f"Pontos de Habilidade: {heroi.pontos_habilidade}")
     ui.mostrar(f"HP: {heroi.vida}/{heroi.vida_maxima}")
     ui.mostrar(
-        f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()}"
+        f"Ataque Total: {heroi.calcular_ataque()} | Defesa: {heroi.calcular_defesa()} | "
+        f"Poder: {heroi.calcular_poder()}"
     )
+    if heroi.status:
+        condicoes = ", ".join(f"{STATUS[s]} ({t})" for s, t in heroi.status.items())
+        ui.mostrar(f"Condições: {condicoes}")
     ui.mostrar(f"Arma Equipada: {_nome_equipado(heroi.arma_equipada, 'Nenhuma')}")
     ui.mostrar(f"Armadura Equipada: {_nome_equipado(heroi.armadura_equipada, 'Nenhuma')}")
     ui.mostrar(f"Dinheiro: {moedas.formatar(heroi.dinheiro)}")

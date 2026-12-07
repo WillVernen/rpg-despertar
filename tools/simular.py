@@ -10,7 +10,7 @@ Estratégias:
     atacar     ataca todo turno; bebe poção abaixo de 30% de HP (se tiver).
     defensiva  como "atacar", mas defende quando está abaixo de 50% de HP e sem poção.
     reativa    como "atacar", mas defende quando a intenção telegrafada é perigosa
-               (multiplicador > 1 ou ignora defesa).
+               (multiplicador > 1, ignora defesa ou aplica status).
 """
 
 import argparse
@@ -21,11 +21,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.combate import (  # noqa: E402
-    REDUCAO_DEFENDER,
     defender,
     escolher_acao_inimigo,
-    executar_acao_inimigo,
     golpear,
+    perde_a_vez,
+    resolver_turno_inimigo,
+    sangrar,
 )
 from core.dados.inimigos import INIMIGOS, criar_inimigo  # noqa: E402
 from core.entidades import Jogador  # noqa: E402
@@ -47,7 +48,11 @@ def criar_heroi(level=1, arma=None, armadura=None, pocoes=0):
 
 
 def perigosa(intencao):
-    return intencao.get("multiplicador", 1.0) > 1 or intencao.get("ignorar_defesa", False)
+    return (
+        intencao.get("multiplicador", 1.0) > 1
+        or intencao.get("ignorar_defesa", False)
+        or bool(intencao.get("status"))
+    )
 
 
 def escolher_acao(heroi, estrategia, intencao=None):
@@ -67,18 +72,19 @@ def simular_combate(heroi, inimigo, estrategia="atacar", rng=random):
     intencao = escolher_acao_inimigo(inimigo, rng)
     while heroi.esta_vivo() and inimigo.esta_vivo() and turnos < LIMITE_TURNOS:
         turnos += 1
-        acao = escolher_acao(heroi, estrategia, intencao)
+        acao = "atordoado" if perde_a_vez(heroi) else escolher_acao(heroi, estrategia, intencao)
         if acao == "pocao":
             heroi.usar_item("pocao_cura")
         elif acao == "defender":
             defender(heroi)
-        else:
+        elif acao == "atacar":
             golpear(heroi, inimigo, rng=rng)
 
         if inimigo.esta_vivo():
-            reducao = REDUCAO_DEFENDER if acao == "defender" else 0.0
-            executar_acao_inimigo(inimigo, heroi, intencao, reducao=reducao, rng=rng)
+            resolver_turno_inimigo(inimigo, heroi, intencao, acao == "defender", rng)
             intencao = escolher_acao_inimigo(inimigo, rng)
+        sangrar(heroi)
+        sangrar(inimigo)
     return heroi.esta_vivo() and not inimigo.esta_vivo(), turnos
 
 

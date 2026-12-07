@@ -155,6 +155,140 @@ def test_simulador_estrategia_reativa_defende_na_intencao_perigosa():
     assert simular.escolher_acao(heroi, "reativa", mordida) == "atacar"
 
 
+def test_fraqueza_e_resistencia_multiplicam_o_dano():
+    lodo = criar_inimigo("aberracao_lodo")
+    lodo.defesa_base = 0
+    heroi = Jogador("H")
+    fogo, _ = combate.golpear(heroi, lodo, 20, elemento="fogo", rng=RngFixo())
+    fisico, _ = combate.golpear(heroi, lodo, 20, elemento="fisico", rng=RngFixo())
+    sombra, _ = combate.golpear(heroi, lodo, 20, elemento="sombra", rng=RngFixo())
+    assert (fogo, fisico, sombra) == (30, 15, 20)
+
+
+def test_fraquezas_e_resistencias_do_lobo():
+    assert combate.fraquezas_e_resistencias(criar_inimigo("lobo_corrompido")) == (
+        ["fogo"],
+        ["sombra"],
+    )
+    assert combate.fraquezas_e_resistencias(alvo()) == ([], [])
+
+
+def test_habilidades_escalam_com_atributo():
+    from core.dados.habilidades import HABILIDADES
+
+    chama = HABILIDADES["chama_sombria"]
+    pesado = HABILIDADES["golpe_pesado"]
+    heroi = Jogador("H")
+    assert combate.valor_habilidade(heroi, chama) == 25
+    assert combate.valor_habilidade(heroi, pesado) == 8  # 5 × 1,5 = 7,5 → 8
+    heroi.ganhar_xp(heroi.xp_necessario)
+    assert combate.valor_habilidade(heroi, chama) == 30
+    heroi.equipar_arma("viga_madeira")
+    assert combate.valor_habilidade(heroi, pesado) == 26  # (7 + 10) × 1,5
+
+
+def test_habilidade_de_dano_usa_elemento_e_pode_atordoar():
+    from core.dados.habilidades import HABILIDADES
+
+    lobo = criar_inimigo("lobo_corrompido")
+    resultado = combate.usar_habilidade(Jogador("H"), lobo, HABILIDADES["chama_sombria"], RngFixo())
+    assert resultado["dano"] == 38  # 25 × 1,5 (fraqueza a fogo), ignora defesa
+
+    resultado = combate.usar_habilidade(
+        Jogador("H"), lobo, HABILIDADES["golpe_pesado"], RngFixo(sorte=0.0)
+    )
+    assert resultado["status"] == "atordoado"
+    assert lobo.status == {"atordoado": 1}
+
+
+def test_habilidade_de_cura_usa_poder():
+    from core.dados.habilidades import HABILIDADES
+
+    heroi = Jogador("H")
+    heroi.vida = 10
+    resultado = combate.usar_habilidade(heroi, alvo(), HABILIDADES["folego_renovado"], RngFixo())
+    assert resultado["cura"] == 35
+    assert heroi.vida == 45
+
+
+def test_aplicar_status_respeita_a_chance_e_nao_acumula():
+    heroi = Jogador("H")
+    efeito = {"id": "sangramento", "turnos": 3, "chance": 0.5}
+    assert not combate.aplicar_status(heroi, efeito, RngFixo(sorte=0.7))
+    assert combate.aplicar_status(heroi, efeito, RngFixo(sorte=0.2))
+    heroi.status["sangramento"] = 1
+    combate.aplicar_status(heroi, efeito, RngFixo(sorte=0.0))
+    assert heroi.status == {"sangramento": 3}
+
+
+def test_sangramento_tira_vida_e_acaba():
+    heroi = Jogador("H")
+    heroi.equipar_armadura("broquel_madeira")
+    heroi.status["sangramento"] = 2
+    assert combate.sangrar(heroi) == 5  # 5% de 100, ignora defesa
+    assert combate.sangrar(heroi) == 5
+    assert combate.sangrar(heroi) == 0
+    assert heroi.vida == 90
+    assert heroi.status == {}
+
+
+def test_inimigo_atordoado_perde_a_vez():
+    lobo = criar_inimigo("lobo_corrompido")
+    lobo.status["atordoado"] = 1
+    heroi = Jogador("H")
+    resultado = combate.resolver_turno_inimigo(lobo, heroi, lobo.acoes[1], rng=RngFixo())
+    assert resultado["atordoado"]
+    assert heroi.vida == heroi.vida_maxima
+    assert lobo.status == {}
+
+
+def test_salto_do_lobo_faz_sangrar_e_defender_evita():
+    lobo = criar_inimigo("lobo_corrompido")
+    salto = lobo.acoes[1]
+    heroi = Jogador("H")
+    resultado = combate.resolver_turno_inimigo(lobo, heroi, salto, rng=RngFixo())
+    assert resultado["status"] == "sangramento"
+    assert heroi.status == {"sangramento": 3}
+
+    heroi = Jogador("H")
+    resultado = combate.resolver_turno_inimigo(lobo, heroi, salto, defendendo=True, rng=RngFixo())
+    assert resultado["status_bloqueado"]
+    assert heroi.status == {}
+
+
+def _lutar_com_entradas(heroi, inimigo, entradas, monkeypatch):
+    monkeypatch.setattr(combate.time, "sleep", lambda _s: None)
+    saida = []
+    fila = iter(entradas)
+    ui.configurar_io(entrada=lambda _p="": next(fila), saida=saida.append)
+    try:
+        resultado = combate.iniciar_combate(heroi, inimigo)
+    finally:
+        ui.configurar_io()
+    return resultado, "\n".join(saida)
+
+
+def test_analisar_gasta_o_turno_e_revela_fraquezas(monkeypatch):
+    heroi = Jogador("H")
+    lobo = criar_inimigo("lobo_corrompido")
+    lobo.vida = 1
+    resultado, texto = _lutar_com_entradas(heroi, lobo, ["7", "1"], monkeypatch)
+    assert resultado == "vitoria"
+    assert lobo.analisado
+    assert "Fraquezas: fogo" in texto and "Resistências: sombra" in texto
+    assert heroi.vida < heroi.vida_maxima  # o lobo agiu depois da análise
+
+
+def test_status_somem_ao_fim_do_combate(monkeypatch):
+    heroi = Jogador("H")
+    heroi.status["sangramento"] = 3
+    lobo = criar_inimigo("lobo_corrompido")
+    lobo.vida = 1
+    resultado, _ = _lutar_com_entradas(heroi, lobo, ["1"], monkeypatch)
+    assert resultado == "vitoria"
+    assert heroi.status == {}
+
+
 def test_simulador_roda_sem_interacao():
     from tools import simular
 

@@ -14,6 +14,7 @@ class Personagem:
         self.vida = vida_maxima
         self.ataque_base = ataque_base
         self.defesa_base = defesa_base
+        self.status = {}  # {status_id: turnos restantes}; só vale durante o combate
 
     def esta_vivo(self):
         return self.vida > 0
@@ -78,6 +79,10 @@ class Jogador(Personagem):
         if self.armadura_equipada:
             return self.defesa_base + itens.ITENS[self.armadura_equipada]["bonus"]
         return self.defesa_base
+
+    def calcular_poder(self):
+        """Atributo das magias e curas: metade da mana máxima."""
+        return self.mana_maxima // 2
 
     # --- dinheiro (em cobre) ---
 
@@ -245,9 +250,11 @@ class Inimigo(Personagem):
         msg_derrota="A criatura tomba e não se levanta mais.",
         nome_conhecido=False,
         acoes=None,
+        afinidades=None,
     ):
         super().__init__(nome, level, vida_maxima, ataque_base, defesa_base)
         self.acoes = list(acoes or [])
+        self.afinidades = dict(afinidades or {})  # {elemento: multiplicador}
         self.analisado = False
         self.xp_recompensa = xp_recompensa
         self.msg_derrota = msg_derrota
